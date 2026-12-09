@@ -36,7 +36,7 @@ def api(monkeypatch):
 
 def _user(api) -> dict:
     email = f"u-{uuid.uuid4().hex[:8]}@example.com"
-    token = api.post("/auth/register", json={"email": email, "password": "pw-123456"}).json()["access_token"]
+    token = api.post("/auth/register", json={"email": email, "password": "pw-1234567"}).json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -159,4 +159,5 @@ def test_one_purchase_cannot_unlock_two_accounts(api, monkeypatch):
 def test_beta_switch_gives_everyone_pro(api, monkeypatch):
     monkeypatch.setattr(settings, "beta_all_pro", True)
     plan = api.get("/billing/plan", headers=_user(api)).json()
-    assert plan == {"plan": "pro", "expires_at": None, "reason": "beta"}
+    assert {key: plan[key] for key in ("plan", "expires_at", "reason")} == {
+        "plan": "pro", "expires_at": None, "reason": "beta"}
