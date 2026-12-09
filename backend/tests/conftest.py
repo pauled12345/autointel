@@ -30,11 +30,13 @@ import pytest  # noqa: E402
 import models  # noqa: E402,F401  registers every table on Base
 from database.database import Base, SessionLocal, engine  # noqa: E402
 from models.kb import DiagnosisCache  # noqa: E402
+from utils import rate_limit  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
 def fresh_db():
     Base.metadata.create_all(bind=engine)
+    rate_limit.reset_all()
     yield
     with SessionLocal() as db:
         db.query(DiagnosisCache).delete()
