@@ -9,7 +9,9 @@ class AuthProvider extends ChangeNotifier {
   String? _error;
   bool _busy = false;
 
-  AuthProvider(this._authService) {
+  AuthProvider(this._authService) : _user = _authService.currentUser {
+    // A restored session was emitted before this provider existed, hence the
+    // initial value above.
     _authService.authStateChanges.listen((user) {
       _user = user;
       notifyListeners();

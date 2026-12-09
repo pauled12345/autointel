@@ -8,6 +8,8 @@ import '../services/ai_service.dart';
 import '../services/data_repository.dart';
 import '../services/diagnostics_service.dart';
 import '../services/obd_service.dart';
+import '../services/obd/adapter_picker.dart';
+import '../services/obd/obd_transport.dart';
 import '../services/obd/pid_parser.dart';
 import '../utils/bluetooth_permissions.dart';
 import '../utils/severity.dart';
@@ -93,22 +95,55 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         setState(() => _status = 'No adapter found');
         return;
       }
-      await _obd.connect(devices.first, onLog: _append);
+      final adapter = autoSelectAdapter(devices, lastAddress: await loadLastAdapterAddress()) ??
+          await _askForAdapter(devices);
+      if (adapter == null) {
+        setState(() => _status = 'No adapter selected');
+        return;
+      }
+      _append('Using ${adapter.name} (${adapter.address})');
+      await _obd.connect(adapter, onLog: _append);
       _append('Connected');
       setState(() => _status = 'Initialising adapter and detecting the vehicle protocol (up to 20 s)…');
       final result = await _obd.initialize();
       _append('Init complete → $result');
       _diagnostics = DiagnosticsService(_obd.client!);
+      await saveLastAdapterAddress(adapter.address);
       setState(() {
         _initialized = true;
         _status = 'Initialized';
       });
     } catch (error) {
-      _append('Error: $error');
+      _append(friendlyConnectionError(error));
+      _append('Details: $error');
       setState(() => _status = 'Connection failed');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Shown when the adapter can't be identified automatically.
+  Future<ObdDevice?> _askForAdapter(List<ObdDevice> devices) {
+    final ranked = rankAdapters(devices);
+    return showDialog<ObdDevice>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Which device is the OBD adapter?'),
+        children: [
+          for (final device in ranked)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, device),
+              child: Row(
+                children: [
+                  Icon(looksLikeObdAdapter(device) ? Icons.directions_car : Icons.bluetooth, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(device.name)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Future<void> _disconnect() async {

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/app_user.dart';
 import '../models/auth_result.dart';
@@ -40,6 +42,65 @@ class BackendAuthService implements AuthService {
     _currentUser = null;
     ApiService.token = null;
     _controller.add(null);
+    await _clearStoredSession();
+  }
+
+  /// Restores the last session at startup if its token has not expired, so
+  /// the driver isn't signed out every time Android kills the app.
+  Future<void> restoreSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(_tokenKey);
+      final userJson = prefs.getString(_userKey);
+      if (token == null || userJson == null || _isExpired(token)) {
+        await _clearStoredSession();
+        return;
+      }
+      ApiService.token = token;
+      _currentUser = AppUser.fromJson(jsonDecode(userJson) as Map<String, dynamic>);
+      _controller.add(_currentUser);
+    } catch (_) {
+      // Corrupt or unreadable storage: start signed out rather than crash.
+      await _clearStoredSession();
+    }
+  }
+
+  static const _tokenKey = 'auth.token';
+  static const _userKey = 'auth.user';
+
+  /// Reads the JWT `exp` claim. Signature checks stay on the server; this only
+  /// avoids restoring a session the server would reject anyway.
+  static bool _isExpired(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return true;
+      final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      final exp = (payload as Map<String, dynamic>)['exp'];
+      if (exp is! num) return true;
+      final expiry = DateTime.fromMillisecondsSinceEpoch(exp.toInt() * 1000, isUtc: true);
+      return DateTime.now().toUtc().isAfter(expiry.subtract(const Duration(minutes: 5)));
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<void> _storeSession(String token, AppUser user) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_tokenKey, token);
+      await prefs.setString(
+        _userKey,
+        jsonEncode({'id': user.id, 'email': user.email, 'display_name': user.displayName}),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _clearStoredSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_tokenKey);
+      await prefs.remove(_userKey);
+    } catch (_) {}
   }
 
   @override
@@ -118,5 +179,6 @@ class BackendAuthService implements AuthService {
     ApiService.token = result.accessToken;
     _currentUser = result.user;
     _controller.add(_currentUser);
+    _storeSession(result.accessToken, result.user);
   }
 }
