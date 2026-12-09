@@ -82,6 +82,22 @@ it can apply for production. Do steps 1-4 today.
 Until step 6 is done, purchases cannot be verified, so the app grants nothing
 (the server answers 503 and the purchase stays unacknowledged).
 
+## 6a. Subscription notifications (renewals, cancellations, refunds)
+Without this, the server learns about a renewal only when the driver opens the
+app after expiry, and never learns about a refund.
+
+- [ ] Google Cloud → Pub/Sub → create topic `autointel-play-rtdn`; grant
+      `google-play-developer-notifications@system.gserviceaccount.com` the
+      **Pub/Sub Publisher** role on it.
+- [ ] Create a **push** subscription on the topic with endpoint
+      `https://autointel-api.onrender.com/billing/play/rtdn?token=<PLAY_RTDN_TOKEN>`
+      (Render generated `PLAY_RTDN_TOKEN`; copy it from the Environment tab).
+- [ ] Play Console → Monetization setup → Real-time developer notifications →
+      topic `projects/<project>/topics/autointel-play-rtdn` → **Send test
+      notification**. The API log should show `play test notification received`.
+- [ ] Render → New → **Cron Job**, same repo and env vars, schedule daily,
+      command `cd backend && python -m services.entitlements reconcile`.
+
 ## 7. Store listing
 - [ ] App icon 512×512 PNG, feature graphic 1024×500.
 - [ ] At least 2 phone screenshots (Home, Diagnostics with a code, diagnosis dialog
@@ -121,5 +137,7 @@ Until step 6 is done, purchases cannot be verified, so the app grants nothing
 ## 8. Production (day 15+)
 - [ ] Dashboard → Apply for production access (answer the questions about
       your testing; Google reviews in about 7 days).
-- [ ] Set `BETA_ALL_PRO=false` on Render **when the public release goes live**.
+- [ ] **Set `BETA_ALL_PRO=false` on Render when the public release goes live.**
+      While it is `true` every account gets Pro free and the API logs a warning
+      at each start. Then confirm a new free account gets 402 from `/chat/`.
 - [ ] Promote the closed-test release to Production.

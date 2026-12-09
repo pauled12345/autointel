@@ -1,3 +1,7 @@
+> **Superseded.** This is the original project proposal, kept for history. It
+> describes plans (Firebase, BLE, FCM) that changed. The current design is
+> [docs/architecture.md](../architecture.md).
+
 # AutoIntel — Project Proposal & Guide
 
 **AI-Powered Smart Vehicle Diagnostic and Maintenance Assistant**

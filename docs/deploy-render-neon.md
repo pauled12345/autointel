@@ -15,9 +15,12 @@ Run the schema migration once you have the connection string (from `backend/`):
 DATABASE_URL="postgresql://..." alembic upgrade head
 ```
 
-Startup also calls `Base.metadata.create_all()` as a local-dev fallback, but
-deployments should use Alembic. Running the baseline on a database that already
-has tables is safe: it skips tables that exist.
+Alembic owns the schema. Render runs `alembic upgrade head` before starting the
+server (see `render.yaml`), and outside development the API refuses to start if
+the database is behind the code. Check by hand with
+`python -m database.schema_check`. A database first built by `create_all()`
+adopts Alembic on its first upgrade; the migrations skip what already exists.
+Roll back one step with `alembic downgrade -1`.
 
 ## 2. Render (backend)
 
@@ -32,9 +35,11 @@ Option B — Manual web service:
 2. Root Directory: `backend`
 3. Runtime: Python 3.12
 4. Build Command: `pip install -r requirements.txt`
-5. Start Command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-6. Env vars: `DATABASE_URL`, `OPENAI_API_KEY`, `JWT_SECRET` (any long secret),
-   `LLM_PROVIDER=openai`.
+5. Start Command: `alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port $PORT`
+6. Env vars: `ENVIRONMENT=production`, `DATABASE_URL`, `OPENAI_API_KEY`,
+   `JWT_SECRET` (at least 32 random characters), `LLM_PROVIDER=openai`,
+   `TRUST_PROXY_HEADERS=true`, `PLAY_RTDN_TOKEN` (random). See `render.yaml`.
+7. Health check path: `/health` (use `/health/db` to also check the database).
 
 ## 3. Point the app at Render
 
@@ -57,8 +62,12 @@ the APK even though the build succeeded.
   first request after that takes ~50s. Warm it up before a demo by opening
   `https://<service>.onrender.com/health`.
 - `/health` should return `{"status":"ok"}`.
-- **Knowledge base**: run `backend/rag/bootstrap.sql` once against Neon to add
-  the pgvector HNSW index and the full-text GIN index, then from `backend/` run
-  `python -m rag.ingest` with `GEMINI_API_KEY` set. Retrieval only activates when
-  `RAG_ENABLED=true`.
-- CORS is currently `allow_origins=["*"]` — fine for the demo, tighten later.
+- `/health/db` returns 503 if the database is unreachable.
+- **Knowledge base**: migration `0001` creates pgvector and the HNSW and GIN
+  indexes. Then from `backend/` run `python -m rag.ingest` with the embedding
+  key set. Retrieval only activates when `RAG_ENABLED=true`.
+- **Subscriptions**: schedule `python -m services.entitlements reconcile` daily
+  (Render cron job, same env vars) as a backstop for missed Play notifications.
+- CORS is closed by default (`CORS_ORIGINS` empty); the native app does not need it.
+- Logs are JSON lines with a `request_id`; the same id is returned in the
+  `X-Request-ID` response header.

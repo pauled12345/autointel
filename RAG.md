@@ -37,7 +37,7 @@ Embeddings come from the Gemini key you already use.
 | Prompt | `backend/prompts/diagnostic_prompt.py` | gains a `REFERENCE MATERIAL` block + citation rules |
 | Fault-code route | `backend/routes/diagnostics.py` | passes the vehicle (make/model/year) into the diagnosis |
 | Chat route | `backend/routes/chat.py` | retrieves on the last user message |
-| DB | `backend/database/database.py` | `Base.metadata.create_all` on startup — new tables appear automatically |
+| DB | `backend/alembic/versions/` | Alembic owns the schema; `create_all` only in development/test |
 | Driver | `psycopg2-binary` | works with pgvector as-is |
 | Repo | public on GitHub | **constrains what data you may commit** (see §6.1) |
 
@@ -388,6 +388,11 @@ for arm, weight in (("exact", 3.0), ("vec", 1.0), ("fts", 1.0)):
 
 ## 7. Bootstrap
 
+> **Update (fix/production-readiness):** Alembic migration `0001` now creates the
+> extension and the HNSW/GIN indexes, Render runs `alembic upgrade head` on
+> deploy, and `python -m database.schema_check` verifies them. The text below is
+> kept for hand-managed databases only.
+
 `backend/rag/bootstrap.sql` = the DDL from §3. Run it once per Neon database.
 If you prefer automatic setup, add to `main.py` **before** `create_all`:
 
@@ -601,7 +606,7 @@ Fail-open everywhere: a retrieval exception must never turn a 200 into a 500.
 
 ## 13. Rollout
 
-- [~] **P0 — schema**: `models/kb.py`, `rag/bootstrap.sql`, Alembic `0001` done; **bootstrap not yet applied to Neon**
+- [~] **P0 — schema**: `models/kb.py`, Alembic `0001` (extension + indexes), startup schema check done; **not yet applied to Neon**
 - [~] **P1 — dataset**: 9,533 DTCs from OBDex (CC0, cited per code, costs included); **no make-specific TSB/manual rows yet**, so confidence tops out at medium
 - [~] **P2 — ingest**: batched + resumable `python -m rag.ingest` ready; **not yet run against Neon** (exact arm works without it)
 - [x] **P3 — retrieve**: exact (in-memory store) + vector + FTS + RRF; `rag.selftest` 10/10

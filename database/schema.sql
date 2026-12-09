@@ -1,5 +1,6 @@
--- AutoIntel reference schema (SQLAlchemy models are the source of truth;
--- this file is for quick review / manual psql inspection)
+-- AutoIntel reference schema - NOT authoritative and may be out of date.
+-- The schema is owned by Alembic (backend/alembic/versions); apply it with
+-- `alembic upgrade head`. This file is only for quick reading.
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 

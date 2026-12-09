@@ -1,59 +1,39 @@
-# AutoIntel — Mobile (Flutter)
+# AutoIntel mobile (Flutter, Android)
 
-AI-powered vehicle diagnostics app. Connects to an ELM327 OBD-II adapter over
-Bluetooth, reads fault codes and live sensor data, and explains them in plain
-English.
+Talks to an ELM327 OBD-II adapter over Bluetooth Classic (SPP), reads and
+clears fault codes, streams live PIDs, and shows diagnoses from the AutoIntel
+backend. Design: [../docs/architecture.md](../docs/architecture.md) §4.
 
-## Quick demo (no hardware, no Firebase)
-
-`flutter run` works out of the box. When no Firebase project is configured,
-`main.dart` falls back to an in-memory mock auth service and seeds a demo
-vehicle, so the whole app is demoable end to end:
+## Run
 
 ```bash
-cd mobile
 flutter pub get
-flutter run
+flutter run                     # backend at http://127.0.0.1:8000
+adb reverse tcp:8000 tcp:8000   # for a USB-connected phone and a local backend
 ```
 
-Then, in the app:
-
-1. Tap **Use demo account** on the login screen.
-2. Tap the seeded **My Corolla** vehicle.
-3. Watch it connect to the mock adapter, run the AT init sequence
-   (`ATZ` → `ATE0` → `ATSP0`), read two stored fault codes (`P0133`, `P0301`),
-   generate AI explanations with severity ratings, and stream live sensor data
-   (RPM, speed, coolant temp, engine load).
-
-Use the Bluetooth icon (top-right) to see the raw AT-command log.
-
-### Auth-free OBD demo
-
-For a direct view of just the OBD + AI pipeline, skipping auth entirely:
+Release builds take the API URL as a build flag:
 
 ```bash
-flutter run -t lib/main_demo.dart
+flutter build appbundle --release --dart-define=API_BASE_URL=https://autointel-api.onrender.com
 ```
 
-## Full app (Firebase + backend)
+There is no demo or mock mode in the app. Without an adapter the garage, logs,
+chat and account screens still work; diagnostics needs a paired ELM327
+(Bluetooth Classic, not BLE-only).
 
-```bash
-cd mobile
-flutter pub get
-flutterfire configure     # links the app to your Firebase project
-flutter run
-```
-
-With Firebase configured, `main.dart` uses the real `FirebaseAuthService`
-instead of the mock. Update the `baseUrl` in `lib/services/api_service.dart`
-to point at your backend (`10.0.2.2:8000` for the Android emulator).
+On Windows, build and test from a folder outside OneDrive. Gradle output is
+redirected to `C:\autointel-build` for the same reason.
 
 ## Tests
 
 ```bash
-flutter test
+flutter analyze
+flutter test        # 44 tests
 ```
 
-The suite covers the ELM327 client (init sequence, echo stripping, timeouts),
-DTC/PID decoding, the diagnostics service against the mock adapter, and the
-login + diagnostics + demo-home screens end to end.
+They cover the ELM327 client against a scripted fake adapter (init, echo
+stripping, timeouts, command serialisation, late replies), DTC and PID decoding
+(validation, error replies, multi-ECU), adapter selection, the diagnosis
+dialog, and offline-safe sensor sync. Nothing has been tested on a real car
+yet; see [../docs/first-car-test.md](../docs/first-car-test.md).
