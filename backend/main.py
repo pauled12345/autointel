@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
@@ -6,6 +8,8 @@ from database.database import Base, engine
 from routes import auth, vehicles, diagnostics, maintenance, fuel, chat
 import models  # noqa: F401 ensures all models are registered with Base
 from utils.config import settings
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="AutoIntel API", version="0.1.0")
 
@@ -20,15 +24,28 @@ app.add_middleware(
 
 @app.on_event("startup")
 def on_startup():
-    # pgvector only exists on Postgres; SQLite has no extension and stays on
-    # the ungrounded path (settings.rag_enabled defaults to False).
-    if settings.database_url.startswith("postgresql"):
-        with engine.begin() as conn:
-            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     # For local dev only — use Alembic migrations in place of this for production.
     # Note: create_all() does not create the HNSW/GIN indexes; run
     # rag/bootstrap.sql once against Postgres for those.
-    Base.metadata.create_all(bind=engine)
+    tables = Base.metadata.sorted_tables
+    if not _vector_type_available():
+        # kb_chunks needs the pgvector type. Without it the API must still
+        # boot: the exact-match arm serves known codes from the bundled file.
+        tables = [table for table in tables if table.name != "kb_chunks"]
+    Base.metadata.create_all(bind=engine, tables=tables)
+
+
+def _vector_type_available() -> bool:
+    """Enables pgvector where possible; never lets it block startup."""
+    if engine.dialect.name != "postgresql":
+        return True  # SQLite accepts any column type name
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        return True
+    except Exception as exc:
+        logger.warning("pgvector unavailable (%s); skipping kb_chunks, vector search disabled", exc)
+        return False
 
 
 app.include_router(auth.router)

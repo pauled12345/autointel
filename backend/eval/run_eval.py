@@ -37,7 +37,9 @@ _WORD = re.compile(r"[a-z0-9]+")
 JUDGE_SYSTEM_PROMPT = (
     "You are a strict automotive fact-checker. Given a question and an answer, list only "
     "the claims in the answer that are not supported by well-established OBD-II knowledge, "
-    "or that are fabricated (part numbers, procedures, prices). Ignore style and opinions. "
+    "or that are fabricated (part numbers, procedures, prices). If a REFERENCE MATERIAL "
+    "block is given, a claim stated in it counts as supported, including its prices and "
+    "their currency. Ignore style and opinions. "
     'Return JSON only, exactly: {"unsupported_claims": ["..."]}. '
     "Use an empty list when everything is sound."
 )
@@ -169,7 +171,11 @@ def _extract_json_object(raw: str) -> dict:
     return data
 
 
-def judge_answer(item: dict, diagnosis: dict) -> list[str] | None:
+def judge_answer(item: dict, diagnosis: dict, chunks: list[dict] | None = None) -> list[str] | None:
+    """Lists unsupported claims. When the answer was grounded, the judge sees
+    the same REFERENCE MATERIAL the model saw: otherwise a cost quoted
+    verbatim from the KB looks "fabricated" and the metric measures the
+    judge's ignorance instead of the model's faithfulness."""
     answer = json.dumps(
         {
             "plain_explanation": diagnosis.get("plain_explanation"),
@@ -181,6 +187,10 @@ def judge_answer(item: dict, diagnosis: dict) -> list[str] | None:
         ensure_ascii=False,
     )
     prompt = f"QUESTION: {item['question']}\nANSWER: {answer}"
+    if chunks:
+        from rag.retrieve import format_context
+
+        prompt += f"\n\nREFERENCE MATERIAL\n{format_context(chunks)}"
     try:
         raw = get_llm_client().chat([{"role": "user", "content": prompt}], JUDGE_SYSTEM_PROMPT)
         claims = _extract_json_object(raw).get("unsupported_claims")
@@ -353,7 +363,7 @@ def main(argv: list[str] | None = None) -> int:
         hit = hit_at_k(item, chunks) if diagnosis else None
         precision = citation_precision(diagnosis, chunks) if diagnosis else None
         kb_only = is_kb_only(item, diagnosis)
-        claims = judge_answer(item, diagnosis) if (args.judge and diagnosis and not kb_only) else None
+        claims = judge_answer(item, diagnosis, chunks) if (args.judge and diagnosis and not kb_only) else None
 
         record = {
             "question": item["question"],
