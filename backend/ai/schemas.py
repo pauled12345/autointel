@@ -80,6 +80,9 @@ class Diagnosis(BaseModel):
     kb_version: SkipJsonSchema[str | None] = None
     # "free": built from the KB record only (no LLM); "pro": LLM-written.
     tier: SkipJsonSchema[str | None] = None
+    # Set by the service from severity and the KB record's flags, never by the
+    # model: safety text must not depend on what the model chose to say.
+    safety_warning: SkipJsonSchema[str | None] = None
 
     @field_validator("plain_explanation", "recommended_action", mode="before")
     @classmethod

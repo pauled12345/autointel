@@ -117,6 +117,32 @@ def validate(records: list[dict]) -> list[str]:
     return problems
 
 
+def duplicate_content(records: list[dict]) -> list[list[str]]:
+    """Groups of ids whose content is identical after whitespace/case folding.
+
+    Identical chunks under different ids get counted twice by fusion and
+    crowd out other evidence; they are a curation error, so ingest refuses."""
+    groups: dict[str, list[str]] = {}
+    for record in records:
+        folded = " ".join((record.get("content") or "").lower().split())
+        digest = hashlib.sha256(folded.encode("utf-8")).hexdigest()
+        groups.setdefault(digest, []).append(str(record.get("id")))
+    return [ids for ids in groups.values() if len(ids) > 1]
+
+
+def validate_versions(records: list[dict]) -> list[str]:
+    """Rows that pin an embedding model or dimension must match the config."""
+    problems = []
+    for record in records:
+        pinned_model = record.get("embedding_model")
+        pinned_dim = record.get("embedding_dim")
+        if pinned_model and pinned_model != settings.embedding_model:
+            problems.append(f"{record.get('id')}: pinned to {pinned_model}, EMBEDDING_MODEL is {settings.embedding_model}")
+        if pinned_dim and int(pinned_dim) != settings.embedding_dim:
+            problems.append(f"{record.get('id')}: pinned to dim {pinned_dim}, EMBEDDING_DIM is {settings.embedding_dim}")
+    return problems
+
+
 def duplicate_codes(records: list[dict]) -> dict[str, int]:
     counts = Counter(
         record["code"].upper()
@@ -236,7 +262,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     records = load_records(args.kb_dir)
-    problems = validate(records)
+    problems = validate(records) + validate_versions(records)
+    for ids in duplicate_content(records):
+        problems.append(f"identical content under ids {', '.join(ids[:5])}")
     if problems:
         print(f"{len(problems)} validation problem(s):", file=sys.stderr)
         for problem in problems[:20]:

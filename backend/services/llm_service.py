@@ -14,6 +14,7 @@ from prompts.diagnostic_prompt import (
 )
 from prompts.chat_prompt import CHAT_SYSTEM_PROMPT, GROUNDED_CHAT_SYSTEM_PROMPT
 from utils.config import settings
+from utils.observability import Timer
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +55,7 @@ def explain_fault_code(
 
     if cache_key:
         cached = _cache_get(cache_key)
+        logger.info("diagnosis cache", extra={"code": code, "cache": "hit" if cached is not None else "miss"})
         if cached is not None:
             return cached
 
@@ -93,6 +95,7 @@ def explain_fault_code_free(code: str) -> dict:
             kb_version=f"dtc:{dtc_store.version()}",
         )
         _apply_record_facts(diagnosis, record)
+        diagnosis.safety_warning = safety_warning(diagnosis.severity, record)
         payload = diagnosis.model_dump(mode="json")
     payload["tier"] = "free"
     return payload
@@ -158,15 +161,21 @@ def _diagnose(
     )
     system_prompt = GROUNDED_DIAGNOSTIC_SYSTEM_PROMPT if chunks else DIAGNOSTIC_SYSTEM_PROMPT
 
+    outcome = "ok"
+    timer = Timer()
     try:
-        raw_response = client.explain(prompt, system_prompt)
+        with timer:
+            raw_response = client.explain(prompt, system_prompt)
     except ProviderUnavailable as exc:
+        outcome = "unavailable"
+        _log_llm_call(code, timer.ms, outcome)
         logger.warning("LLM unavailable for %s: %s", code, exc)
         if record:
             return _kb_only(record, code, chunks), chunks, True
         return _finalize(_unavailable_diagnosis(code), code=code, chunks=chunks), chunks, True
     except Exception:
         # A diagnostic endpoint must never 500 because the AI provider misbehaved.
+        _log_llm_call(code, timer.ms, "error")
         logger.exception("Unexpected LLM failure for %s", code)
         if record:
             return _kb_only(record, code, chunks), chunks, True
@@ -175,16 +184,32 @@ def _diagnose(
     try:
         diagnosis = parse_diagnosis(raw_response)
     except DiagnosisParseError as exc:
+        _log_llm_call(code, timer.ms, "unparseable")
         logger.warning("Unparseable diagnosis for %s: %s", code, exc)
         if record:
             return _kb_only(record, code, chunks), chunks, True
         return _finalize(_unparseable_diagnosis(code), code=code, chunks=chunks), chunks, True
 
+    _log_llm_call(code, timer.ms, outcome)
     if record:
         diagnosis = _lock_to_evidence(diagnosis, record, chunks)
     if chunks:
         _drop_unsupported_prices(diagnosis, chunks)
     return _finalize(diagnosis, code=code, chunks=chunks), chunks, False
+
+
+def _log_llm_call(code: str, duration_ms: float, outcome: str) -> None:
+    llm_model = settings.gemini_model if settings.llm_provider == "gemini" else settings.openai_model
+    logger.info(
+        "llm call",
+        extra={
+            "code": code,
+            "gen_ai.system": settings.llm_provider,
+            "gen_ai.request.model": llm_model,
+            "duration_ms": duration_ms,
+            "outcome": outcome,
+        },
+    )
 
 
 def chat(messages: list[dict]) -> str:
@@ -291,7 +316,10 @@ def _with_context(messages: list[dict], chunks: list[dict]) -> list[dict]:
     if last_index is None:
         return messages
     content = messages[last_index].get("content", "")
-    merged = f"{content}\n\nREFERENCE MATERIAL\n{_format_context(chunks)}"
+    merged = (
+        f"{content}\n\nREFERENCE MATERIAL\n<reference_material>\n"
+        f"{_format_context(chunks)}\n</reference_material>"
+    )
     return [
         *messages[:last_index],
         {**messages[last_index], "content": merged},
@@ -512,6 +540,7 @@ def _finalize(diagnosis: Diagnosis, *, code: str | None = None, chunks: list[dic
     * Confidence is capped by the evidence that was actually retrieved.
     * No retrieved set (RAG off or no chunks) means no sources and ``low``."""
     diagnosis.prompt_version = settings.prompt_version
+    diagnosis.safety_warning = safety_warning(diagnosis.severity, _kb_record(code or ""))
     chunks = chunks or []
 
     if not settings.rag_enabled or not chunks:
@@ -537,6 +566,30 @@ def _finalize(diagnosis: Diagnosis, *, code: str | None = None, chunks: list[dic
 
     diagnosis.kb_version = _kb_version()
     return diagnosis.model_dump(mode="json")
+
+
+_SAFETY_BY_SEVERITY = {
+    "critical": (
+        "Serious fault: stop driving as soon as it is safe to do so, and have the vehicle "
+        "checked before driving it further."
+    ),
+    "high": (
+        "Drive gently and only as far as necessary until the vehicle has been inspected; "
+        "continuing to drive may cause further damage."
+    ),
+}
+_LIMP_MODE = "The engine computer may limit power (limp mode) while this fault is present."
+
+
+def safety_warning(severity: str | None, record: dict | None) -> str | None:
+    """Fixed safety text for serious faults. Deterministic on purpose."""
+    parts = []
+    if severity in _SAFETY_BY_SEVERITY:
+        parts.append(_SAFETY_BY_SEVERITY[severity])
+    flags = ((record or {}).get("facts") or {}).get("flags") or {}
+    if flags.get("limp_mode_possible"):
+        parts.append(_LIMP_MODE)
+    return " ".join(parts) or None
 
 
 def _confidence_cap(chunks: list[dict], code: str | None) -> str:
