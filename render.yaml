@@ -8,7 +8,12 @@ services:
     rootDir: backend
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    # Alembic owns the production schema. Migrations run first and the server
+    # only starts if they succeed; the API then refuses to boot if the
+    # database is still behind the code (database/schema_check.py).
+    # (Render's preDeployCommand would be cleaner but needs a paid plan.)
+    startCommand: alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
     envVars:
       # Paste the Neon connection string here in the Render dashboard
       # (Project -> Connect -> connection string, keep ?sslmode=require).
@@ -23,20 +28,31 @@ services:
       # arm needs no ingestion; vector search joins once Neon is ingested.
       - key: RAG_ENABLED
         value: "true"
-      # Closed test: every tester gets Pro (AI diagnosis + chat) free.
-      # Set to "false" for the public launch so Pro requires a subscription.
+      # Closed test ONLY: every account gets Pro (AI diagnosis + chat) free,
+      # and the API logs a warning at every start while it is on.
+      # Set to "false" before the public launch (docs/play-store-launch.md).
       - key: BETA_ALL_PRO
         value: "true"
       # Google Play Developer API service-account JSON (paste in the dashboard).
       # Without it purchases cannot be verified, so none are granted.
       - key: PLAY_SERVICE_ACCOUNT_JSON
         sync: false
+      # Shared secret for the Pub/Sub push subscription that delivers Play
+      # Real-time Developer Notifications to /billing/play/rtdn?token=<value>.
+      - key: PLAY_RTDN_TOKEN
+        generateValue: true
       # Sign JWTs with a strong secret; Render generates one.
       - key: JWT_SECRET
         generateValue: true
-      # Anything but "development" makes the API refuse to start with a
-      # default or short JWT_SECRET.
+      # Anything but "development"/"test" refuses to start with a default or
+      # short JWT_SECRET, or a SQLite database.
       - key: ENVIRONMENT
         value: production
+      # Render's proxy appends the client address to X-Forwarded-For; the
+      # login rate limits need it to see real client IPs.
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      - key: LOG_FORMAT
+        value: json
       - key: PYTHON_VERSION
         value: 3.12.7

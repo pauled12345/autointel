@@ -215,6 +215,7 @@ def downgrade() -> None:
 
     # Reverse dependency order.
     for table in (
+        "entitlements",  # created by create_all/0002; references users
         "kb_meta",
         "diagnosis_cache",
         "kb_chunks",

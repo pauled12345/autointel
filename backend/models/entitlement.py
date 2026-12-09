@@ -1,8 +1,4 @@
-"""What a user has paid for. One row per user; absent row means the free plan.
-
-Kept in its own table (rather than columns on ``users``) so ``create_all`` can
-add it to an existing database without a migration.
-"""
+"""What a user has paid for. One row per user; absent row means the free plan."""
 
 from sqlalchemy import Column, DateTime, ForeignKey, String, Uuid, func
 
@@ -19,4 +15,8 @@ class Entitlement(Base):
     product_id = Column(String, nullable=True)
     # Google's purchase token; unique so one purchase can't unlock two accounts.
     purchase_token = Column(String, nullable=True, unique=True)
+    # Last subscriptionsv2 state seen (SUBSCRIPTION_STATE_ACTIVE, ..._EXPIRED, ...)
+    # and when Google was last asked. Kept for support and reconciliation.
+    subscription_state = Column(String, nullable=True)
+    last_verified_at = Column(DateTime(timezone=True), nullable=True)
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())

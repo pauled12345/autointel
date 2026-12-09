@@ -4,7 +4,10 @@
 --
 --   psql "$DATABASE_URL" -f backend/rag/bootstrap.sql
 --
--- This file is the source of truth for the vector and full-text indexes:
+-- Alembic (alembic/versions/) is the source of truth for the production
+-- schema, including these indexes; `alembic upgrade head` creates them. This
+-- file stays for databases managed by hand. It mirrors the KB part of the
+-- migrations:
 -- SQLAlchemy's create_all() creates the tables from models/kb.py but cannot
 -- express `USING hnsw (...)` or `USING GIN (...)`. Every statement is
 -- idempotent, so re-running is safe.

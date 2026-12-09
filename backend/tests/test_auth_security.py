@@ -234,3 +234,9 @@ def test_limiter_window_and_reset():
     limiter.reset("k")
     assert limiter.check_and_hit("k") is None
     assert rate_limit.SlidingWindowLimiter(limit=0, window_s=60).check_and_hit("k") is None
+
+
+def test_validation_errors_do_not_echo_the_input(api):
+    response = api.post("/auth/register", json={"email": "ok@example.com", "password": "secret7"})
+    assert response.status_code == 422
+    assert "secret7" not in response.text

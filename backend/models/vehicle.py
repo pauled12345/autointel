@@ -7,7 +7,7 @@ from models.base_mixin import UUIDMixin, TimestampMixin
 class Vehicle(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "vehicles"
 
-    user_id = Column(Uuid(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    user_id = Column(Uuid(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
     make = Column(String, nullable=False)
     model = Column(String, nullable=False)
     year = Column(Integer, nullable=False)

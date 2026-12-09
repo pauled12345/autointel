@@ -11,7 +11,7 @@ The embedding column uses a tiny local ``vector`` type rather than importing
 query literal in raw SQL, so the real package is optional.
 """
 
-from sqlalchemy import Column, DateTime, Integer, JSON, String, Text, func
+from sqlalchemy import Column, DateTime, Index, Integer, JSON, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.types import UserDefinedType
 
@@ -35,6 +35,7 @@ class Vector(UserDefinedType):
 
 class KbChunk(Base):
     __tablename__ = "kb_chunks"
+    __table_args__ = (Index("kb_chunks_scope_idx", "make", "model"),)
 
     id = Column(String, primary_key=True)              # sha256(source|citation|chunk_index)
     doc_type = Column(String, nullable=False, index=True)  # dtc | tsb | manual | cost
@@ -79,4 +80,4 @@ class KbMeta(Base):
     kb_version = Column(String, nullable=False)
     embedding_model = Column(String, nullable=False)
     chunk_count = Column(Integer, nullable=False)
-    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=True, server_default=func.now())

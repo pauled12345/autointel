@@ -7,7 +7,7 @@ from models.base_mixin import UUIDMixin
 class FuelLog(Base, UUIDMixin):
     __tablename__ = "fuel_logs"
 
-    vehicle_id = Column(Uuid(as_uuid=True), ForeignKey("vehicles.id"), nullable=False)
+    vehicle_id = Column(Uuid(as_uuid=True), ForeignKey("vehicles.id"), nullable=False, index=True)
     liters_or_gallons = Column(Numeric, nullable=False)
     cost = Column(Numeric, nullable=True)
     odometer = Column(Integer, nullable=True)
