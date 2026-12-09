@@ -363,7 +363,10 @@ def main(argv: list[str] | None = None) -> int:
         hit = hit_at_k(item, chunks) if diagnosis else None
         precision = citation_precision(diagnosis, chunks) if diagnosis else None
         kb_only = is_kb_only(item, diagnosis)
-        claims = judge_answer(item, diagnosis, chunks) if (args.judge and diagnosis and not kb_only) else None
+        # Correct fallbacks are canned text, not model claims; fallback_correctness
+        # already scores them.
+        judged = args.judge and diagnosis and not kb_only and not (item.get("expect_fallback") and fallback)
+        claims = judge_answer(item, diagnosis, chunks) if judged else None
 
         record = {
             "question": item["question"],
