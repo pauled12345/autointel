@@ -1,0 +1,185 @@
+{
+  "environment": {
+    "generated_at": "2026-12-09T11:16:23+00:00",
+    "questions": "questions_heldout.jsonl",
+    "items": 155,
+    "k": 5,
+    "database": "sqlite: only the bundled exact arm can run; vec/fts report empty results",
+    "embedding_model": "gemini-embedding-001",
+    "weights": {
+      "exact": 3.0,
+      "vec": 1.0,
+      "fts": 1.0
+    }
+  },
+  "configs": {
+    "exact_only": {
+      "labelled_items": 135,
+      "recall_at_5": 0.667,
+      "precision_at_5": 0.133,
+      "mrr": 0.667,
+      "ndcg_at_5": 0.667,
+      "returned_nothing": 65,
+      "errors": 0,
+      "latency_ms_p50": 0.1,
+      "latency_ms_p95": 0.1,
+      "latency_ms_p99": 0.2,
+      "by_category": {
+        "exact_body": {
+          "labelled_items": 10,
+          "recall_at_5": 1.0,
+          "precision_at_5": 0.2,
+          "mrr": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "exact_chassis": {
+          "labelled_items": 15,
+          "recall_at_5": 1.0,
+          "precision_at_5": 0.2,
+          "mrr": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "exact_network": {
+          "labelled_items": 20,
+          "recall_at_5": 1.0,
+          "precision_at_5": 0.2,
+          "mrr": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "exact_powertrain": {
+          "labelled_items": 45,
+          "recall_at_5": 1.0,
+          "precision_at_5": 0.2,
+          "mrr": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "manufacturer_specific": {
+          "labelled_items": 0,
+          "recall_at_5": null,
+          "precision_at_5": null,
+          "mrr": null,
+          "ndcg_at_5": null
+        },
+        "symptom_only": {
+          "labelled_items": 35,
+          "recall_at_5": 0.0,
+          "precision_at_5": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_5": 0.0
+        },
+        "title_no_code": {
+          "labelled_items": 10,
+          "recall_at_5": 0.0,
+          "precision_at_5": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_5": 0.0
+        },
+        "unsupported_generic": {
+          "labelled_items": 0,
+          "recall_at_5": null,
+          "precision_at_5": null,
+          "mrr": null,
+          "ndcg_at_5": null
+        }
+      }
+    },
+    "vec_only": {
+      "unavailable": "needs Postgres with an ingested KB",
+      "recall_at_5": null,
+      "precision_at_5": null,
+      "mrr": null,
+      "ndcg_at_5": null,
+      "latency_ms_p95": null,
+      "by_category": {}
+    },
+    "fts_only": {
+      "unavailable": "needs Postgres with an ingested KB",
+      "recall_at_5": null,
+      "precision_at_5": null,
+      "mrr": null,
+      "ndcg_at_5": null,
+      "latency_ms_p95": null,
+      "by_category": {}
+    },
+    "vec+fts": {
+      "unavailable": "needs Postgres with an ingested KB",
+      "recall_at_5": null,
+      "precision_at_5": null,
+      "mrr": null,
+      "ndcg_at_5": null,
+      "latency_ms_p95": null,
+      "by_category": {}
+    },
+    "hybrid": {
+      "labelled_items": 135,
+      "recall_at_5": 0.667,
+      "precision_at_5": 0.133,
+      "mrr": 0.667,
+      "ndcg_at_5": 0.667,
+      "returned_nothing": 65,
+      "errors": 0,
+      "latency_ms_p50": 0.0,
+      "latency_ms_p95": 0.1,
+      "latency_ms_p99": 0.1,
+      "by_category": {
+        "exact_body": {
+          "labelled_items": 10,
+          "recall_at_5": 1.0,
+          "precision_at_5": 0.2,
+          "mrr": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "exact_chassis": {
+          "labelled_items": 15,
+          "recall_at_5": 1.0,
+          "precision_at_5": 0.2,
+          "mrr": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "exact_network": {
+          "labelled_items": 20,
+          "recall_at_5": 1.0,
+          "precision_at_5": 0.2,
+          "mrr": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "exact_powertrain": {
+          "labelled_items": 45,
+          "recall_at_5": 1.0,
+          "precision_at_5": 0.2,
+          "mrr": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "manufacturer_specific": {
+          "labelled_items": 0,
+          "recall_at_5": null,
+          "precision_at_5": null,
+          "mrr": null,
+          "ndcg_at_5": null
+        },
+        "symptom_only": {
+          "labelled_items": 35,
+          "recall_at_5": 0.0,
+          "precision_at_5": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_5": 0.0
+        },
+        "title_no_code": {
+          "labelled_items": 10,
+          "recall_at_5": 0.0,
+          "precision_at_5": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_5": 0.0
+        },
+        "unsupported_generic": {
+          "labelled_items": 0,
+          "recall_at_5": null,
+          "precision_at_5": null,
+          "mrr": null,
+          "ndcg_at_5": null
+        }
+      }
+    }
+  },
+  "weight_sweep": []
+}

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 import statistics
 import sys
@@ -25,6 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ai.llm_client import _gemini_breaker, _openai_breaker, get_llm_client
+from eval import metrics as ir
 from services.llm_service import explain_with_retrieval, is_llm_configured
 from utils.config import settings
 
@@ -214,7 +216,30 @@ def _percentile(values: list[float], fraction: float) -> float | None:
     return ordered[lower] + (ordered[upper] - ordered[lower]) * (position - lower)
 
 
-def summarise(records: list[dict]) -> dict:
+class UsageCapture(logging.Handler):
+    """Collects the "llm usage" log records the clients emit, so the harness
+    can report tokens per diagnosis without changing the client interface."""
+
+    def __init__(self):
+        super().__init__(level=logging.INFO)
+        self.input_tokens = 0
+        self.output_tokens = 0
+        self.calls = 0
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if record.getMessage() != "llm usage":
+            return
+        self.calls += 1
+        self.input_tokens += getattr(record, "gen_ai.usage.input_tokens", None) or 0
+        self.output_tokens += getattr(record, "gen_ai.usage.output_tokens", None) or 0
+
+    def take(self) -> dict:
+        snapshot = {"llm_calls": self.calls, "input_tokens": self.input_tokens, "output_tokens": self.output_tokens}
+        self.calls = self.input_tokens = self.output_tokens = 0
+        return snapshot
+
+
+def summarise(records: list[dict], *, k: int = 5, price_in: float | None = None, price_out: float | None = None) -> dict:
     latencies = [r["latency_ms"] for r in records if r.get("latency_ms") is not None]
     coverage = [r["fact_coverage"] for r in records if r.get("fact_coverage") is not None]
     fallbacks = [r["fallback_correct"] for r in records if r.get("fallback_correct") is not None]
@@ -243,14 +268,44 @@ def summarise(records: list[dict]) -> dict:
         ),
         "latency_ms_p50": round(_percentile(latencies, 0.5), 1) if latencies else None,
         "latency_ms_p95": round(_percentile(latencies, 0.95), 1) if latencies else None,
+        "latency_ms_p99": round(_percentile(latencies, 0.99), 1) if latencies else None,
+        **_ranking(records, k),
+        **_usage(model_records, price_in, price_out),
     }
+
+
+def _ranking(records: list[dict], k: int) -> dict:
+    labelled = [r for r in records if r.get("expected_source_codes") and r.get("retrieved") is not None]
+    if not labelled:
+        return {f"recall_at_{k}": None, "mrr": None, f"ndcg_at_{k}": None}
+    summary = ir.ranking_summary(labelled, [r["retrieved"] for r in labelled], k)
+    return {key: summary[key] for key in (f"recall_at_{k}", f"precision_at_{k}", "mrr", f"ndcg_at_{k}")}
+
+
+def _usage(records: list[dict], price_in: float | None, price_out: float | None) -> dict:
+    used = [r for r in records if r.get("usage") and r["usage"]["llm_calls"]]
+    if not used:
+        return {"input_tokens_mean": None, "output_tokens_mean": None, "cost_usd_per_diagnosis": None}
+    tokens_in = statistics.fmean(r["usage"]["input_tokens"] for r in used)
+    tokens_out = statistics.fmean(r["usage"]["output_tokens"] for r in used)
+    cost = None
+    if price_in is not None and price_out is not None:
+        cost = round((tokens_in * price_in + tokens_out * price_out) / 1_000_000, 6)
+    return {"input_tokens_mean": round(tokens_in, 1), "output_tokens_mean": round(tokens_out, 1), "cost_usd_per_diagnosis": cost}
+
+
+def by_category(records: list[dict], **kwargs) -> dict:
+    groups: dict[str, list[dict]] = {}
+    for record in records:
+        groups.setdefault(record.get("category") or "uncategorised", []).append(record)
+    return {name: summarise(group, **kwargs) for name, group in sorted(groups.items())} if len(groups) > 1 else {}
 
 
 def _format(value) -> str:
     if value is None:
         return "n/a"
     if isinstance(value, float):
-        return f"{value:.3f}"
+        return f"{value:.6f}" if 0 < abs(value) < 0.01 else f"{value:.3f}"
     return str(value)
 
 
@@ -274,6 +329,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default="off",
         help="run with retrieval on (requires an ingested KB and a Postgres database)",
     )
+    parser.add_argument("--k", type=int, default=5, help="cut-off for Recall/Precision/nDCG@K")
+    parser.add_argument("--price-in", type=float, default=None, metavar="USD", help="input price per 1M tokens")
+    parser.add_argument("--price-out", type=float, default=None, metavar="USD", help="output price per 1M tokens")
     parser.add_argument(
         "--judge",
         action="store_true",
@@ -306,6 +364,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     questions = load_questions(args.questions)
+    # Items without a code exercise retrieval only (eval/retrieval_eval.py).
+    skipped = [item for item in questions if item.get("retrieval_only") or not item.get("code")]
+    questions = [item for item in questions if item not in skipped]
+    if skipped:
+        print(f"note: {len(skipped)} retrieval-only items skipped; run eval.retrieval_eval for them", file=sys.stderr)
     if args.limit is not None:
         questions = questions[: args.limit]
 
@@ -323,6 +386,9 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     model = settings.openai_model if settings.llm_provider == "openai" else settings.gemini_model
+    usage_capture = UsageCapture()
+    logging.getLogger("ai.llm_client").addHandler(usage_capture)
+    logging.getLogger("ai.llm_client").setLevel(logging.INFO)
     records: list[dict] = []
     consecutive_failures = 0
     breaker_waits = 0
@@ -357,6 +423,7 @@ def main(argv: list[str] | None = None) -> int:
             diagnosis = {}
             error = repr(exc)
         latency_ms = (time.perf_counter() - started) * 1000
+        item_usage = usage_capture.take()
 
         coverage = fact_coverage(item, diagnosis) if diagnosis else None
         fallback = fallback_is_correct(diagnosis) if item.get("expect_fallback") else None
@@ -367,6 +434,7 @@ def main(argv: list[str] | None = None) -> int:
         # already scores them.
         judged = args.judge and diagnosis and not kb_only and not (item.get("expect_fallback") and fallback)
         claims = judge_answer(item, diagnosis, chunks) if judged else None
+        usage_capture.take()  # the judge's tokens are not the pipeline's cost
 
         record = {
             "question": item["question"],
@@ -380,6 +448,11 @@ def main(argv: list[str] | None = None) -> int:
             "sources": diagnosis.get("sources") or [],
             "retrieved_count": len(chunks),
             "retrieved_codes": [chunk.get("code") for chunk in chunks if chunk.get("code")],
+            # Minimal per-chunk record for the ranking metrics.
+            "retrieved": [{"id": c.get("id"), "code": c.get("code"), "arms": c.get("arms")} for c in chunks],
+            "expected_source_codes": item.get("expected_source_codes") or [],
+            "category": item.get("category"),
+            "usage": item_usage,
             "hit_at_5": hit,
             "citation_precision": precision,
             "fact_coverage": coverage,
@@ -419,7 +492,10 @@ def main(argv: list[str] | None = None) -> int:
             aborted = True
             break
 
-    metrics = summarise(records)
+    logging.getLogger("ai.llm_client").removeHandler(usage_capture)
+    summary_args = {"k": args.k, "price_in": args.price_in, "price_out": args.price_out}
+    metrics = summarise(records, **summary_args)
+    categories = by_category(records, **summary_args)
     environment = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "provider": settings.llm_provider,
@@ -431,13 +507,19 @@ def main(argv: list[str] | None = None) -> int:
         "judge": args.judge,
         "llm_configured": is_llm_configured(),
         "aborted_early": aborted,
+        "questions": args.questions.name,
+        "skipped_retrieval_only": len(skipped),
     }
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     output = RESULTS_DIR / f"{args.label}-{stamp}.json"
     output.write_text(
-        json.dumps({"label": args.label, "environment": environment, "metrics": metrics, "items": records}, indent=2),
+        json.dumps(
+            {"label": args.label, "environment": environment, "metrics": metrics,
+             "by_category": categories, "items": records},
+            indent=2,
+        ),
         encoding="utf-8",
     )
 

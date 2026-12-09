@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests (SQLite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Knowledge base validates
+        run: python -m rag.ingest --dry-run
+      - name: Held-out eval set is reproducible
+        run: |
+          python -m eval.build_questions
+          git diff --exit-code eval/questions_heldout.jsonl
+      - name: Tests with coverage
+        run: python -m pytest tests -q --cov=. --cov-report=term --cov-report=xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage.xml
+
+  postgres:
+    name: Migrations + tests on Postgres/pgvector
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: autointel
+          POSTGRES_PASSWORD: autointel
+          POSTGRES_DB: autointel
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U autointel"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://autointel:autointel@localhost:5432/autointel
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Upgrade a fresh database to head
+        run: alembic upgrade head
+      - name: Schema matches the code (revision, pgvector, HNSW/GIN indexes)
+        run: python -m database.schema_check
+      - name: Roll back to base and upgrade again
+        run: |
+          alembic downgrade base
+          alembic upgrade head
+          python -m database.schema_check
+      - name: Test suite against Postgres
+        env:
+          TEST_DATABASE_URL: postgresql://autointel:autointel@localhost:5432/autointel_test
+        run: |
+          PGPASSWORD=autointel psql -h localhost -U autointel -d autointel -c "CREATE DATABASE autointel_test"
+          python -m pytest tests -q
+
+  mobile:
+    name: Flutter analyze + test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test

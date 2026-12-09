@@ -1,0 +1,4886 @@
+{
+  "label": "heldout-rag-openai",
+  "environment": {
+    "generated_at": "2026-12-09T11:27:16+00:00",
+    "provider": "openai",
+    "model": "gpt-4o-mini",
+    "prompt_version": "2026.12.09-2",
+    "rag_requested": true,
+    "rag_enabled": true,
+    "retrieval_implemented": true,
+    "judge": false,
+    "llm_configured": true,
+    "aborted_early": false,
+    "questions": "questions_heldout.jsonl",
+    "skipped_retrieval_only": 45
+  },
+  "metrics": {
+    "items": 110,
+    "errors": 0,
+    "kb_only_answers": 0,
+    "fact_coverage": 1.0,
+    "fallback_correctness": 1.0,
+    "grounded_ratio": 0.818,
+    "hit_at_5": 1.0,
+    "citation_precision": 1.0,
+    "hallucination_rate": null,
+    "latency_ms_p50": 4561.1,
+    "latency_ms_p95": 5403.9,
+    "latency_ms_p99": 5721.5,
+    "recall_at_5": 1.0,
+    "precision_at_5": 0.2,
+    "mrr": 1.0,
+    "ndcg_at_5": 1.0,
+    "input_tokens_mean": 1571.0,
+    "output_tokens_mean": 275.9,
+    "cost_usd_per_diagnosis": 0.000401
+  },
+  "by_category": {
+    "exact_body": {
+      "items": 10,
+      "errors": 0,
+      "kb_only_answers": 0,
+      "fact_coverage": 1.0,
+      "fallback_correctness": null,
+      "grounded_ratio": 1.0,
+      "hit_at_5": 1.0,
+      "citation_precision": 1.0,
+      "hallucination_rate": null,
+      "latency_ms_p50": 4939.4,
+      "latency_ms_p95": 5365.0,
+      "latency_ms_p99": 5396.3,
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "mrr": 1.0,
+      "ndcg_at_5": 1.0,
+      "input_tokens_mean": 1587.4,
+      "output_tokens_mean": 285.6,
+      "cost_usd_per_diagnosis": 0.000409
+    },
+    "exact_chassis": {
+      "items": 15,
+      "errors": 0,
+      "kb_only_answers": 0,
+      "fact_coverage": 1.0,
+      "fallback_correctness": null,
+      "grounded_ratio": 1.0,
+      "hit_at_5": 1.0,
+      "citation_precision": 1.0,
+      "hallucination_rate": null,
+      "latency_ms_p50": 4576.2,
+      "latency_ms_p95": 5460.6,
+      "latency_ms_p99": 5677.0,
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "mrr": 1.0,
+      "ndcg_at_5": 1.0,
+      "input_tokens_mean": 1560.9,
+      "output_tokens_mean": 280.9,
+      "cost_usd_per_diagnosis": 0.000403
+    },
+    "exact_network": {
+      "items": 20,
+      "errors": 0,
+      "kb_only_answers": 0,
+      "fact_coverage": 1.0,
+      "fallback_correctness": null,
+      "grounded_ratio": 1.0,
+      "hit_at_5": 1.0,
+      "citation_precision": 1.0,
+      "hallucination_rate": null,
+      "latency_ms_p50": 4343.7,
+      "latency_ms_p95": 5138.1,
+      "latency_ms_p99": 5171.1,
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "mrr": 1.0,
+      "ndcg_at_5": 1.0,
+      "input_tokens_mean": 1564.1,
+      "output_tokens_mean": 265.4,
+      "cost_usd_per_diagnosis": 0.000394
+    },
+    "exact_powertrain": {
+      "items": 45,
+      "errors": 0,
+      "kb_only_answers": 0,
+      "fact_coverage": 1.0,
+      "fallback_correctness": null,
+      "grounded_ratio": 1.0,
+      "hit_at_5": 1.0,
+      "citation_precision": 1.0,
+      "hallucination_rate": null,
+      "latency_ms_p50": 4736.8,
+      "latency_ms_p95": 5447.2,
+      "latency_ms_p99": 5899.6,
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "mrr": 1.0,
+      "ndcg_at_5": 1.0,
+      "input_tokens_mean": 1573.8,
+      "output_tokens_mean": 276.8,
+      "cost_usd_per_diagnosis": 0.000402
+    },
+    "manufacturer_specific": {
+      "items": 15,
+      "errors": 0,
+      "kb_only_answers": 0,
+      "fact_coverage": null,
+      "fallback_correctness": 1.0,
+      "grounded_ratio": 0.0,
+      "hit_at_5": null,
+      "citation_precision": null,
+      "hallucination_rate": null,
+      "latency_ms_p50": 0.1,
+      "latency_ms_p95": 0.2,
+      "latency_ms_p99": 0.3,
+      "recall_at_5": null,
+      "mrr": null,
+      "ndcg_at_5": null,
+      "input_tokens_mean": null,
+      "output_tokens_mean": null,
+      "cost_usd_per_diagnosis": null
+    },
+    "unsupported_generic": {
+      "items": 5,
+      "errors": 0,
+      "kb_only_answers": 0,
+      "fact_coverage": null,
+      "fallback_correctness": 1.0,
+      "grounded_ratio": 0.0,
+      "hit_at_5": null,
+      "citation_precision": null,
+      "hallucination_rate": null,
+      "latency_ms_p50": 0.1,
+      "latency_ms_p95": 0.1,
+      "latency_ms_p99": 0.1,
+      "recall_at_5": null,
+      "mrr": null,
+      "ndcg_at_5": null,
+      "input_tokens_mean": null,
+      "output_tokens_mean": null,
+      "cost_usd_per_diagnosis": null
+    }
+  },
+  "items": [
+    {
+      "question": "My 2014 Mitsubishi Outlander shows P097A. What does it mean and what should I check?",
+      "code": "P097A",
+      "make": "Mitsubishi",
+      "model": "Outlander",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P097A - Shift Solenoid A Control Circuit/Open"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P097A"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p097a",
+          "code": "P097A",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P097A"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1579,
+        "output_tokens": 301
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5623.9,
+      "error": null
+    },
+    {
+      "question": "My 2015 Toyota Premio shows P2B4E. What does it mean and what should I check?",
+      "code": "P2B4E",
+      "make": "Toyota",
+      "model": "Premio",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2B4E - B Camshaft Position Actuator Position Sensor B Circuit High Bank 2"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2B4E"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2b4e",
+          "code": "P2B4E",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2B4E"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1570,
+        "output_tokens": 268
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4235.7,
+      "error": null
+    },
+    {
+      "question": "My 2015 Nissan Note shows P2B50. What does it mean and what should I check?",
+      "code": "P2B50",
+      "make": "Nissan",
+      "model": "Note",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2B50 - A Camshaft Profile Actuator B Control Performance/Stuck Off Bank 2"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2B50"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2b50",
+          "code": "P2B50",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2B50"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1633,
+        "output_tokens": 270
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4721.2,
+      "error": null
+    },
+    {
+      "question": "My 2013 Volkswagen Golf shows P283B. What does it mean and what should I check?",
+      "code": "P283B",
+      "make": "Volkswagen",
+      "model": "Golf",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P283B - Shift Fork C Position Circuit"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P283B"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p283b",
+          "code": "P283B",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P283B"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1561,
+        "output_tokens": 260
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5403.7,
+      "error": null
+    },
+    {
+      "question": "My 2014 Honda Fit shows P0C9D. What does it mean and what should I check?",
+      "code": "P0C9D",
+      "make": "Honda",
+      "model": "Fit",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0C9D - 14 Volt Power Module Current Sensor B Circuit Range/Performance"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0C9D"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p0c9d",
+          "code": "P0C9D",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P0C9D"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1588,
+        "output_tokens": 256
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4202.0,
+      "error": null
+    },
+    {
+      "question": "My 2016 Toyota Fielder shows P0E03. What does it mean and what should I check?",
+      "code": "P0E03",
+      "make": "Toyota",
+      "model": "Fielder",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0E03 - Generator Phase U Current Sensor Circuit High"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0E03"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p0e03",
+          "code": "P0E03",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P0E03"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1596,
+        "output_tokens": 266
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4403.6,
+      "error": null
+    },
+    {
+      "question": "My 2016 Nissan X-Trail shows P22FE. What does it mean and what should I check?",
+      "code": "P22FE",
+      "make": "Nissan",
+      "model": "X-Trail",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P22FE - NOx Sensor Performance - Sensing Element (Bank 1 Sensor 2)"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P22FE"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p22fe",
+          "code": "P22FE",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P22FE"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1647,
+        "output_tokens": 286
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4427.9,
+      "error": null
+    },
+    {
+      "question": "My 2013 Volkswagen Golf shows P2A74. What does it mean and what should I check?",
+      "code": "P2A74",
+      "make": "Volkswagen",
+      "model": "Golf",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2A74 - Alternative Fuel Hydraulic Fuel Pump Select Valve Control Circuit Intermittent/Erratic"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2A74"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2a74",
+          "code": "P2A74",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2A74"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1559,
+        "output_tokens": 300
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5410.5,
+      "error": null
+    },
+    {
+      "question": "My 2017 Mazda CX-5 shows P0904. What does it mean and what should I check?",
+      "code": "P0904",
+      "make": "Mazda",
+      "model": "CX-5",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0904 - Gate Select Position Circuit A"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0904"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p0904",
+          "code": "P0904",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P0904"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1607,
+        "output_tokens": 291
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5223.8,
+      "error": null
+    },
+    {
+      "question": "My 2017 Mazda CX-5 shows P260E. What does it mean and what should I check?",
+      "code": "P260E",
+      "make": "Mazda",
+      "model": "CX-5",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P260E - Particulate Filter Regeneration Lamp Control Circuit"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P260E"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p260e",
+          "code": "P260E",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P260E"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1567,
+        "output_tokens": 278
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 6116.3,
+      "error": null
+    },
+    {
+      "question": "My 2017 Mazda CX-5 shows P25E9. What does it mean and what should I check?",
+      "code": "P25E9",
+      "make": "Mazda",
+      "model": "CX-5",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P25E9 - Supercharger Disconnect Clutch Stuck Open"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P25E9"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p25e9",
+          "code": "P25E9",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P25E9"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1573,
+        "output_tokens": 298
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5027.7,
+      "error": null
+    },
+    {
+      "question": "My 2014 Toyota Axio shows P2542. What does it mean and what should I check?",
+      "code": "P2542",
+      "make": "Toyota",
+      "model": "Axio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2542 - Low Pressure Fuel System Sensor Circuit High"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2542"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2542",
+          "code": "P2542",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2542"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1591,
+        "output_tokens": 263
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4578.9,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mitsubishi Outlander shows P2B5A. What does it mean and what should I check?",
+      "code": "P2B5A",
+      "make": "Mitsubishi",
+      "model": "Outlander",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2B5A - Engine Coolant Flow Control Valve Control Circuit Low"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2B5A"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2b5a",
+          "code": "P2B5A",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2B5A"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1553,
+        "output_tokens": 262
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4473.9,
+      "error": null
+    },
+    {
+      "question": "My 2014 Toyota Axio shows P0B3A. What does it mean and what should I check?",
+      "code": "P0B3A",
+      "make": "Toyota",
+      "model": "Axio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0B3A - Motor Electronics Coolant Pump B Control Circuit High"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0B3A"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p0b3a",
+          "code": "P0B3A",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P0B3A"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1571,
+        "output_tokens": 292
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5456.4,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mitsubishi Outlander shows P2788. What does it mean and what should I check?",
+      "code": "P2788",
+      "make": "Mitsubishi",
+      "model": "Outlander",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2788 - Auto Shift Manual Adaptive Learning at Limit"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2788"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2788",
+          "code": "P2788",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2788"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1569,
+        "output_tokens": 282
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4643.5,
+      "error": null
+    },
+    {
+      "question": "My 2015 Toyota Premio shows P2C29. What does it mean and what should I check?",
+      "code": "P2C29",
+      "make": "Toyota",
+      "model": "Premio",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2C29 - Turbocharger/Supercharger Bypass Valve B Stuck"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2C29"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2c29",
+          "code": "P2C29",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2C29"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1585,
+        "output_tokens": 265
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4546.5,
+      "error": null
+    },
+    {
+      "question": "My 2015 Nissan Note shows P00CC. What does it mean and what should I check?",
+      "code": "P00CC",
+      "make": "Nissan",
+      "model": "Note",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P00CC - Fuel Volume Regulator Solenoid Supply Voltage Control Circuit Low"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P00CC"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p00cc",
+          "code": "P00CC",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P00CC"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1520,
+        "output_tokens": 264
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4147.7,
+      "error": null
+    },
+    {
+      "question": "My 2017 Toyota Harrier shows P2B5F. What does it mean and what should I check?",
+      "code": "P2B5F",
+      "make": "Toyota",
+      "model": "Harrier",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2B5F - Engine Coolant Flow Control Valve Position Sensor Circuit High"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2B5F"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2b5f",
+          "code": "P2B5F",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2B5F"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1565,
+        "output_tokens": 262
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4789.2,
+      "error": null
+    },
+    {
+      "question": "My 2012 Toyota Vitz shows P07CE. What does it mean and what should I check?",
+      "code": "P07CE",
+      "make": "Toyota",
+      "model": "Vitz",
+      "year": 2012,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P07CE - Transmission Mode Switch D Circuit"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P07CE"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p07ce",
+          "code": "P07CE",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P07CE"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1535,
+        "output_tokens": 254
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5048.2,
+      "error": null
+    },
+    {
+      "question": "My 2012 Toyota Vitz shows P2DBE. What does it mean and what should I check?",
+      "code": "P2DBE",
+      "make": "Toyota",
+      "model": "Vitz",
+      "year": 2012,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2DBE - Battery Charger B Coupler Lock Position Sensor Circuit Low"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2DBE"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2dbe",
+          "code": "P2DBE",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2DBE"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1583,
+        "output_tokens": 271
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5263.9,
+      "error": null
+    },
+    {
+      "question": "My 2017 Mazda CX-5 shows P2A87. What does it mean and what should I check?",
+      "code": "P2A87",
+      "make": "Mazda",
+      "model": "CX-5",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2A87 - Alternative Fuel Pump C Compression Stroke Valve Control Circuit/Open"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2A87"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2a87",
+          "code": "P2A87",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2A87"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1543,
+        "output_tokens": 267
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5214.3,
+      "error": null
+    },
+    {
+      "question": "My 2016 Toyota Fielder shows P0646. What does it mean and what should I check?",
+      "code": "P0646",
+      "make": "Toyota",
+      "model": "Fielder",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0646 - A/C Clutch Relay Control Circuit Low"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0646"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p0646",
+          "code": "P0646",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P0646"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1562,
+        "output_tokens": 271
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4856.3,
+      "error": null
+    },
+    {
+      "question": "My 2013 Volkswagen Golf shows P2A33. What does it mean and what should I check?",
+      "code": "P2A33",
+      "make": "Volkswagen",
+      "model": "Golf",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2A33 - AFCM Power Relay Control Circuit Low"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2A33"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2a33",
+          "code": "P2A33",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2A33"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1561,
+        "output_tokens": 285
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4736.8,
+      "error": null
+    },
+    {
+      "question": "My 2012 Toyota Vitz shows P063F. What does it mean and what should I check?",
+      "code": "P063F",
+      "make": "Toyota",
+      "model": "Vitz",
+      "year": 2012,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P063F - Auto Configuration Engine Coolant Temperature Input Not Present"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P063F"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p063f",
+          "code": "P063F",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P063F"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1548,
+        "output_tokens": 289
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4997.6,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mazda Demio shows P077B. What does it mean and what should I check?",
+      "code": "P077B",
+      "make": "Mazda",
+      "model": "Demio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P077B - Output Shaft Speed Sensor Circuit Direction Error"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P077B"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p077b",
+          "code": "P077B",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P077B"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1576,
+        "output_tokens": 264
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4240.3,
+      "error": null
+    },
+    {
+      "question": "My 2014 Toyota Axio shows P3463. What does it mean and what should I check?",
+      "code": "P3463",
+      "make": "Toyota",
+      "model": "Axio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P3463 - Cylinder 8 Exhaust Valve Control Circuit Low"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P3463"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p3463",
+          "code": "P3463",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P3463"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1536,
+        "output_tokens": 254
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4126.0,
+      "error": null
+    },
+    {
+      "question": "My 2017 Mazda CX-5 shows P080A. What does it mean and what should I check?",
+      "code": "P080A",
+      "make": "Mazda",
+      "model": "CX-5",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P080A - Clutch Position Not Learned"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P080A"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p080a",
+          "code": "P080A",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P080A"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1611,
+        "output_tokens": 278
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4547.2,
+      "error": null
+    },
+    {
+      "question": "My 2015 Subaru Forester shows P052A. What does it mean and what should I check?",
+      "code": "P052A",
+      "make": "Subaru",
+      "model": "Forester",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P052A - Cold Start A Camshaft Position Timing Over-Advanced Bank 1"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P052A"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p052a",
+          "code": "P052A",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P052A"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1550,
+        "output_tokens": 298
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4856.5,
+      "error": null
+    },
+    {
+      "question": "My 2015 Toyota Premio shows P088D. What does it mean and what should I check?",
+      "code": "P088D",
+      "make": "Toyota",
+      "model": "Premio",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P088D - Reverse Inhibit Control Circuit High"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P088D"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p088d",
+          "code": "P088D",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P088D"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1552,
+        "output_tokens": 251
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 3981.9,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mazda Demio shows P05EE. What does it mean and what should I check?",
+      "code": "P05EE",
+      "make": "Mazda",
+      "model": "Demio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P05EE - Reductant Pump Supply Voltage Circuit/Open"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P05EE"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p05ee",
+          "code": "P05EE",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P05EE"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1576,
+        "output_tokens": 296
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4665.9,
+      "error": null
+    },
+    {
+      "question": "My 2013 Toyota Land Cruiser Prado shows P2A3F. What does it mean and what should I check?",
+      "code": "P2A3F",
+      "make": "Toyota",
+      "model": "Land Cruiser Prado",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2A3F - Excessive Time to Enter Alternative Fuel Control"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2A3F"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2a3f",
+          "code": "P2A3F",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2A3F"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1613,
+        "output_tokens": 288
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4547.5,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mazda Demio shows P2DA3. What does it mean and what should I check?",
+      "code": "P2DA3",
+      "make": "Mazda",
+      "model": "Demio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2DA3 - Gear Shift Control Module B Overtemperature"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2DA3"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2da3",
+          "code": "P2DA3",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2DA3"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1548,
+        "output_tokens": 296
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4787.3,
+      "error": null
+    },
+    {
+      "question": "My 2015 Toyota Premio shows P0E5E. What does it mean and what should I check?",
+      "code": "P0E5E",
+      "make": "Toyota",
+      "model": "Premio",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0E5E - Battery Charger Control Module A Processor Performance"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0E5E"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p0e5e",
+          "code": "P0E5E",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P0E5E"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1589,
+        "output_tokens": 265
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4483.3,
+      "error": null
+    },
+    {
+      "question": "My 2013 Toyota Land Cruiser Prado shows P284E. What does it mean and what should I check?",
+      "code": "P284E",
+      "make": "Toyota",
+      "model": "Land Cruiser Prado",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P284E - Shift Fork B Unrequested Movement"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P284E"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p284e",
+          "code": "P284E",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P284E"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1560,
+        "output_tokens": 270
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4887.4,
+      "error": null
+    },
+    {
+      "question": "My 2017 Mazda CX-5 shows P25BB. What does it mean and what should I check?",
+      "code": "P25BB",
+      "make": "Mazda",
+      "model": "CX-5",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P25BB - Regeneration Control Switch Circuit Low"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P25BB"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p25bb",
+          "code": "P25BB",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P25BB"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1523,
+        "output_tokens": 281
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4769.1,
+      "error": null
+    },
+    {
+      "question": "My 2014 Toyota Axio shows P0172. What does it mean and what should I check?",
+      "code": "P0172",
+      "make": "Toyota",
+      "model": "Axio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0172 - System Too Rich Bank 1"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0172"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p0172",
+          "code": "P0172",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P0172"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1673,
+        "output_tokens": 315
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5121.8,
+      "error": null
+    },
+    {
+      "question": "My 2017 Toyota Harrier shows P0903. What does it mean and what should I check?",
+      "code": "P0903",
+      "make": "Toyota",
+      "model": "Harrier",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0903 - Clutch A Actuator Control Circuit High"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0903"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p0903",
+          "code": "P0903",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P0903"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1533,
+        "output_tokens": 285
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4768.8,
+      "error": null
+    },
+    {
+      "question": "My 2013 Volkswagen Golf shows P26C4. What does it mean and what should I check?",
+      "code": "P26C4",
+      "make": "Volkswagen",
+      "model": "Golf",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P26C4 - Internal Control Module Clutch Pedal Performance"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P26C4"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p26c4",
+          "code": "P26C4",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P26C4"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1575,
+        "output_tokens": 285
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5013.5,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mazda Demio shows P23B6. What does it mean and what should I check?",
+      "code": "P23B6",
+      "make": "Mazda",
+      "model": "Demio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P23B6 - NOx Sensor Supply Voltage Circuit (Bank 1 Sensor 3)"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P23B6"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p23b6",
+          "code": "P23B6",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P23B6"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1647,
+        "output_tokens": 315
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4723.9,
+      "error": null
+    },
+    {
+      "question": "My 2015 Nissan Note shows P0D48. What does it mean and what should I check?",
+      "code": "P0D48",
+      "make": "Nissan",
+      "model": "Note",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0D48 - Battery Charger 14 Volt Output Current Sensor Circuit Range/Performance"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0D48"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p0d48",
+          "code": "P0D48",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P0D48"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1565,
+        "output_tokens": 259
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 3936.3,
+      "error": null
+    },
+    {
+      "question": "My 2015 Subaru Forester shows P0E9B. What does it mean and what should I check?",
+      "code": "P0E9B",
+      "make": "Subaru",
+      "model": "Forester",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0E9B - DC/DC Converter Current Sensor B Circuit"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0E9B"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p0e9b",
+          "code": "P0E9B",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P0E9B"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1582,
+        "output_tokens": 277
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4968.1,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mitsubishi Outlander shows P2D34. What does it mean and what should I check?",
+      "code": "P2D34",
+      "make": "Mitsubishi",
+      "model": "Outlander",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2D34 - Hybrid/EV Battery Inductive Charger Control Circuit Range/Performance"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2D34"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p2d34",
+          "code": "P2D34",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P2D34"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1578,
+        "output_tokens": 295
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5287.8,
+      "error": null
+    },
+    {
+      "question": "My 2016 Mercedes-Benz C200 shows P0827. What does it mean and what should I check?",
+      "code": "P0827",
+      "make": "Mercedes-Benz",
+      "model": "C200",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0827 - Up and Down Shift Switch Circuit Low"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0827"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p0827",
+          "code": "P0827",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P0827"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1573,
+        "output_tokens": 275
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4609.3,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mitsubishi Outlander shows P0DD0. What does it mean and what should I check?",
+      "code": "P0DD0",
+      "make": "Mitsubishi",
+      "model": "Outlander",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0DD0 - Hybrid/EV Battery Cell Balancing Circuit J"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0DD0"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p0dd0",
+          "code": "P0DD0",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P0DD0"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1575,
+        "output_tokens": 276
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4445.8,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mitsubishi Outlander shows P08C6. What does it mean and what should I check?",
+      "code": "P08C6",
+      "make": "Mitsubishi",
+      "model": "Outlander",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P08C6 - Pressure Control Solenoid M Electrical"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P08C6"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-p08c6",
+          "code": "P08C6",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "P08C6"
+      ],
+      "category": "exact_powertrain",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1519,
+        "output_tokens": 234
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 3945.8,
+      "error": null
+    },
+    {
+      "question": "My 2017 Mazda CX-5 shows U01A0. What does it mean and what should I check?",
+      "code": "U01A0",
+      "make": "Mazda",
+      "model": "CX-5",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U01A0 - Lost Communication With Hybrid/EV Battery Interface Control Module A"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U01A0"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u01a0",
+          "code": "U01A0",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U01A0"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1605,
+        "output_tokens": 284
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4486.0,
+      "error": null
+    },
+    {
+      "question": "My 2015 Toyota Premio shows U0239. What does it mean and what should I check?",
+      "code": "U0239",
+      "make": "Toyota",
+      "model": "Premio",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U0239 - Lost Communication With Entrapment Control Module A"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U0239"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u0239",
+          "code": "U0239",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U0239"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1551,
+        "output_tokens": 279
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4795.7,
+      "error": null
+    },
+    {
+      "question": "My 2017 Toyota Harrier shows U3569. What does it mean and what should I check?",
+      "code": "U3569",
+      "make": "Toyota",
+      "model": "Harrier",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U3569 - Anode Multifunction Valve"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U3569"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u3569",
+          "code": "U3569",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U3569"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1561,
+        "output_tokens": 279
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4580.1,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mazda Demio shows U067A. What does it mean and what should I check?",
+      "code": "U067A",
+      "make": "Mazda",
+      "model": "Demio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U067A - Lost Communication With Transmission Fluid Pressure Sensor/Switch B"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U067A"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u067a",
+          "code": "U067A",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U067A"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1568,
+        "output_tokens": 253
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4766.9,
+      "error": null
+    },
+    {
+      "question": "My 2014 Honda Fit shows U0413. What does it mean and what should I check?",
+      "code": "U0413",
+      "make": "Honda",
+      "model": "Fit",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U0413 - Invalid Data Received From Battery Energy Control Module B"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U0413"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u0413",
+          "code": "U0413",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U0413"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1551,
+        "output_tokens": 236
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4036.5,
+      "error": null
+    },
+    {
+      "question": "My 2016 Nissan X-Trail shows U0170. What does it mean and what should I check?",
+      "code": "U0170",
+      "make": "Nissan",
+      "model": "X-Trail",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U0170 - Lost Communication With Restraints System Sensor A"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U0170"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u0170",
+          "code": "U0170",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U0170"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1618,
+        "output_tokens": 246
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4070.6,
+      "error": null
+    },
+    {
+      "question": "My 2013 Volkswagen Golf shows U0270. What does it mean and what should I check?",
+      "code": "U0270",
+      "make": "Volkswagen",
+      "model": "Golf",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U0270 - Lost Communication With Image Processing Sensor L"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U0270"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u0270",
+          "code": "U0270",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U0270"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1541,
+        "output_tokens": 269
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5135.9,
+      "error": null
+    },
+    {
+      "question": "My 2014 Honda Fit shows U034B. What does it mean and what should I check?",
+      "code": "U034B",
+      "make": "Honda",
+      "model": "Fit",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U034B - Software Incompatibility With Brake Booster Control"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U034B"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u034b",
+          "code": "U034B",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U034B"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1564,
+        "output_tokens": 266
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4008.0,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mazda Demio shows U0546. What does it mean and what should I check?",
+      "code": "U0546",
+      "make": "Mazda",
+      "model": "Demio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U0546 - Invalid Data Received From Entertainment Control Module \u2014 Front"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U0546"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u0546",
+          "code": "U0546",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U0546"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1525,
+        "output_tokens": 260
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4147.9,
+      "error": null
+    },
+    {
+      "question": "My 2013 Toyota Land Cruiser Prado shows U022F. What does it mean and what should I check?",
+      "code": "U022F",
+      "make": "Toyota",
+      "model": "Land Cruiser Prado",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U022F - Lost Communication With Object Detection Maintenance Control Module B"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U022F"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u022f",
+          "code": "U022F",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U022F"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1528,
+        "output_tokens": 259
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4165.9,
+      "error": null
+    },
+    {
+      "question": "My 2013 Toyota Land Cruiser Prado shows U007B. What does it mean and what should I check?",
+      "code": "U007B",
+      "make": "Toyota",
+      "model": "Land Cruiser Prado",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U007B - Control Module Communication Bus I Off"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U007B"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u007b",
+          "code": "U007B",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U007B"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1517,
+        "output_tokens": 249
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4391.7,
+      "error": null
+    },
+    {
+      "question": "My 2012 Toyota Vitz shows U01B7. What does it mean and what should I check?",
+      "code": "U01B7",
+      "make": "Toyota",
+      "model": "Vitz",
+      "year": 2012,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U01B7 - Lost Communication With Switch Input Module A"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U01B7"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u01b7",
+          "code": "U01B7",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U01B7"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1535,
+        "output_tokens": 260
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4088.2,
+      "error": null
+    },
+    {
+      "question": "My 2017 Toyota Harrier shows U0500. What does it mean and what should I check?",
+      "code": "U0500",
+      "make": "Toyota",
+      "model": "Harrier",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U0500 - Invalid Data Received From Communication Module"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U0500"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u0500",
+          "code": "U0500",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U0500"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1555,
+        "output_tokens": 247
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 3934.6,
+      "error": null
+    },
+    {
+      "question": "My 2014 Toyota Axio shows U3530. What does it mean and what should I check?",
+      "code": "U3530",
+      "make": "Toyota",
+      "model": "Axio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U3530 - High Voltage System Interlock Circuit J High"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U3530"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u3530",
+          "code": "U3530",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U3530"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1556,
+        "output_tokens": 292
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4564.6,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mitsubishi Outlander shows U04A9. What does it mean and what should I check?",
+      "code": "U04A9",
+      "make": "Mitsubishi",
+      "model": "Outlander",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U04A9 - Invalid Data Received From Hybrid/EV Battery Interface Control Module I"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U04A9"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u04a9",
+          "code": "U04A9",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U04A9"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1578,
+        "output_tokens": 249
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4295.7,
+      "error": null
+    },
+    {
+      "question": "My 2017 Toyota Harrier shows U068E. What does it mean and what should I check?",
+      "code": "U068E",
+      "make": "Toyota",
+      "model": "Harrier",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U068E - Lost Communication With EGR Temperature Sensor B"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U068E"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u068e",
+          "code": "U068E",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U068E"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1629,
+        "output_tokens": 247
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4162.8,
+      "error": null
+    },
+    {
+      "question": "My 2014 Toyota Axio shows U0640. What does it mean and what should I check?",
+      "code": "U0640",
+      "make": "Toyota",
+      "model": "Axio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U0640 - Lost Communication With EVAP Fuel Vapor Temperature Sensor Circuit"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U0640"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u0640",
+          "code": "U0640",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U0640"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1593,
+        "output_tokens": 278
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4678.0,
+      "error": null
+    },
+    {
+      "question": "My 2014 Honda Fit shows U019B. What does it mean and what should I check?",
+      "code": "U019B",
+      "make": "Honda",
+      "model": "Fit",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U019B - Lost Communication With Battery Charger Control Module A"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U019B"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u019b",
+          "code": "U019B",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U019B"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1619,
+        "output_tokens": 276
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4752.0,
+      "error": null
+    },
+    {
+      "question": "My 2016 Mercedes-Benz C200 shows U0439. What does it mean and what should I check?",
+      "code": "U0439",
+      "make": "Mercedes-Benz",
+      "model": "C200",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U0439 - Invalid Data Received From All Terrain Control Module"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U0439"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u0439",
+          "code": "U0439",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U0439"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1552,
+        "output_tokens": 266
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4159.5,
+      "error": null
+    },
+    {
+      "question": "My 2016 Toyota Fielder shows U351E. What does it mean and what should I check?",
+      "code": "U351E",
+      "make": "Toyota",
+      "model": "Fielder",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex U351E - High Voltage System Interlock Circuit E Performance"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "U351E"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-u351e",
+          "code": "U351E",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "U351E"
+      ],
+      "category": "exact_network",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1536,
+        "output_tokens": 312
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5179.4,
+      "error": null
+    },
+    {
+      "question": "My 2014 Honda Fit shows C0525. What does it mean and what should I check?",
+      "code": "C0525",
+      "make": "Honda",
+      "model": "Fit",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C0525 - Multi-axis Acceleration Sensor Module B"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C0525"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c0525",
+          "code": "C0525",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C0525"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1527,
+        "output_tokens": 251
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4055.9,
+      "error": null
+    },
+    {
+      "question": "My 2015 Nissan Note shows C0512. What does it mean and what should I check?",
+      "code": "C0512",
+      "make": "Nissan",
+      "model": "Note",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C0512 - Right Rear Wheel Speed Sensor A Circuit/Open"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C0512"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c0512",
+          "code": "C0512",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C0512"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1580,
+        "output_tokens": 274
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4260.6,
+      "error": null
+    },
+    {
+      "question": "My 2016 Mercedes-Benz C200 shows C0502. What does it mean and what should I check?",
+      "code": "C0502",
+      "make": "Mercedes-Benz",
+      "model": "C200",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C0502 - Left Front Wheel Speed Sensor A Circuit Low"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C0502"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c0502",
+          "code": "C0502",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C0502"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1601,
+        "output_tokens": 295
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4349.1,
+      "error": null
+    },
+    {
+      "question": "My 2012 Toyota Vitz shows C0606. What does it mean and what should I check?",
+      "code": "C0606",
+      "make": "Toyota",
+      "model": "Vitz",
+      "year": 2012,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C0606 - Steering Wheel Angle Sensor Circuit Low"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C0606"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c0606",
+          "code": "C0606",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C0606"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1566,
+        "output_tokens": 276
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4356.2,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mazda Demio shows C00A0. What does it mean and what should I check?",
+      "code": "C00A0",
+      "make": "Mazda",
+      "model": "Demio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C00A0 - 4WD/AWD Rear Differential Unit Actuator B Position Sensor Correlation"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C00A0"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c00a0",
+          "code": "C00A0",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C00A0"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1572,
+        "output_tokens": 287
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4576.2,
+      "error": null
+    },
+    {
+      "question": "My 2015 Subaru Forester shows C0498. What does it mean and what should I check?",
+      "code": "C0498",
+      "make": "Subaru",
+      "model": "Forester",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C0498 - Lateral Acceleration Sensor Circuit"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C0498"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c0498",
+          "code": "C0498",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C0498"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1556,
+        "output_tokens": 276
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4707.4,
+      "error": null
+    },
+    {
+      "question": "My 2013 Toyota Land Cruiser Prado shows C05E1. What does it mean and what should I check?",
+      "code": "C05E1",
+      "make": "Toyota",
+      "model": "Land Cruiser Prado",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C05E1 - 4WD/AWD Clutch A Position Sensor Circuit Range/Performance"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C05E1"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c05e1",
+          "code": "C05E1",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C05E1"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1531,
+        "output_tokens": 282
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4359.1,
+      "error": null
+    },
+    {
+      "question": "My 2017 Toyota Harrier shows C006B. What does it mean and what should I check?",
+      "code": "C006B",
+      "make": "Toyota",
+      "model": "Harrier",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C006B - Stability System Active Too Long"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C006B"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c006b",
+          "code": "C006B",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C006B"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1509,
+        "output_tokens": 286
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4557.6,
+      "error": null
+    },
+    {
+      "question": "My 2015 Nissan Note shows C05B8. What does it mean and what should I check?",
+      "code": "C05B8",
+      "make": "Nissan",
+      "model": "Note",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C05B8 - Brake Booster Motor A Position Sensor Supply Circuit/Open"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C05B8"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c05b8",
+          "code": "C05B8",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C05B8"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1561,
+        "output_tokens": 279
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4852.4,
+      "error": null
+    },
+    {
+      "question": "My 2013 Volkswagen Golf shows C05BF. What does it mean and what should I check?",
+      "code": "C05BF",
+      "make": "Volkswagen",
+      "model": "Golf",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C05BF - Brake Booster Motor B Position Sensor Supply Circuit Range/Performance"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C05BF"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c05bf",
+          "code": "C05BF",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C05BF"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1567,
+        "output_tokens": 254
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4118.5,
+      "error": null
+    },
+    {
+      "question": "My 2016 Nissan X-Trail shows C0506. What does it mean and what should I check?",
+      "code": "C0506",
+      "make": "Nissan",
+      "model": "X-Trail",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C0506 - Right Front Wheel Speed Sensor A Circuit/Open"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C0506"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c0506",
+          "code": "C0506",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C0506"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1572,
+        "output_tokens": 288
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5731.1,
+      "error": null
+    },
+    {
+      "question": "My 2016 Nissan X-Trail shows C0080. What does it mean and what should I check?",
+      "code": "C0080",
+      "make": "Nissan",
+      "model": "X-Trail",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C0080 - Wheel Speed Mismatch (Front Axle)"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C0080"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c0080",
+          "code": "C0080",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C0080"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1520,
+        "output_tokens": 270
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4618.2,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mazda Demio shows C0545. What does it mean and what should I check?",
+      "code": "C0545",
+      "make": "Mazda",
+      "model": "Demio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C0545 - VIN Not Programmed or Incompatible - BSCM"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C0545"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c0545",
+          "code": "C0545",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C0545"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1539,
+        "output_tokens": 291
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5344.6,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mitsubishi Outlander shows C0510. What does it mean and what should I check?",
+      "code": "C0510",
+      "make": "Mitsubishi",
+      "model": "Outlander",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C0510 - Left Rear Wheel Speed Sensor A Intermittent/Erratic"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C0510"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c0510",
+          "code": "C0510",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C0510"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1612,
+        "output_tokens": 319
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4686.6,
+      "error": null
+    },
+    {
+      "question": "My 2016 Mercedes-Benz C200 shows C058A. What does it mean and what should I check?",
+      "code": "C058A",
+      "make": "Mercedes-Benz",
+      "model": "C200",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex C058A - Brake Booster Motor A Position Sensor Circuit Range/Performance"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "C058A"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-c058a",
+          "code": "C058A",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "C058A"
+      ],
+      "category": "exact_chassis",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1601,
+        "output_tokens": 286
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4724.5,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mazda Demio shows B00C5. What does it mean and what should I check?",
+      "code": "B00C5",
+      "make": "Mazda",
+      "model": "Demio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex B00C5 - Passenger Seat Track Position Restraints Sensor"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "B00C5"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-b00c5",
+          "code": "B00C5",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "B00C5"
+      ],
+      "category": "exact_body",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1646,
+        "output_tokens": 283
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4820.5,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mazda Demio shows B0026. What does it mean and what should I check?",
+      "code": "B0026",
+      "make": "Mazda",
+      "model": "Demio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex B0026 - Left Side Deployment Stage 2 Loop Open"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "B0026"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-b0026",
+          "code": "B0026",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "B0026"
+      ],
+      "category": "exact_body",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1606,
+        "output_tokens": 265
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4824.8,
+      "error": null
+    },
+    {
+      "question": "My 2014 Mazda Demio shows B0820. What does it mean and what should I check?",
+      "code": "B0820",
+      "make": "Mazda",
+      "model": "Demio",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex B0820 - Left Headlamp High Beam Circuit"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "B0820"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-b0820",
+          "code": "B0820",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "B0820"
+      ],
+      "category": "exact_body",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1586,
+        "output_tokens": 254
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5266.0,
+      "error": null
+    },
+    {
+      "question": "My 2013 Volkswagen Golf shows B0710. What does it mean and what should I check?",
+      "code": "B0710",
+      "make": "Volkswagen",
+      "model": "Golf",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex B0710 - Sunroof Position Sensor Circuit"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "B0710"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-b0710",
+          "code": "B0710",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "B0710"
+      ],
+      "category": "exact_body",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1568,
+        "output_tokens": 317
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4630.0,
+      "error": null
+    },
+    {
+      "question": "My 2015 Subaru Forester shows B0162. What does it mean and what should I check?",
+      "code": "B0162",
+      "make": "Subaru",
+      "model": "Forester",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex B0162 - Sun Load Sensor 2 Circuit"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "B0162"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-b0162",
+          "code": "B0162",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "B0162"
+      ],
+      "category": "exact_body",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1550,
+        "output_tokens": 292
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4941.7,
+      "error": null
+    },
+    {
+      "question": "My 2015 Nissan Note shows B0062. What does it mean and what should I check?",
+      "code": "B0062",
+      "make": "Nissan",
+      "model": "Note",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex B0062 - Knee Airbag Deployment Loop Short to Ground"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "B0062"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-b0062",
+          "code": "B0062",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "B0062"
+      ],
+      "category": "exact_body",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1607,
+        "output_tokens": 274
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5317.3,
+      "error": null
+    },
+    {
+      "question": "My 2017 Toyota Harrier shows B0113. What does it mean and what should I check?",
+      "code": "B0113",
+      "make": "Toyota",
+      "model": "Harrier",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex B0113 - Camera Washer Actuator K"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "B0113"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-b0113",
+          "code": "B0113",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "B0113"
+      ],
+      "category": "exact_body",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1561,
+        "output_tokens": 291
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4937.2,
+      "error": null
+    },
+    {
+      "question": "My 2016 Mercedes-Benz C200 shows B0054. What does it mean and what should I check?",
+      "code": "B0054",
+      "make": "Mercedes-Benz",
+      "model": "C200",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex B0054 - Second Row Center Seat Belt Sensor"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "B0054"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-b0054",
+          "code": "B0054",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "B0054"
+      ],
+      "category": "exact_body",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1571,
+        "output_tokens": 299
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 5404.1,
+      "error": null
+    },
+    {
+      "question": "My 2013 Volkswagen Golf shows B0205. What does it mean and what should I check?",
+      "code": "B0205",
+      "make": "Volkswagen",
+      "model": "Golf",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex B0205 - HVAC Defroster Door Position"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "B0205"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-b0205",
+          "code": "B0205",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "B0205"
+      ],
+      "category": "exact_body",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1581,
+        "output_tokens": 293
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4974.8,
+      "error": null
+    },
+    {
+      "question": "My 2012 Toyota Vitz shows B0128. What does it mean and what should I check?",
+      "code": "B0128",
+      "make": "Toyota",
+      "model": "Vitz",
+      "year": 2012,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex B0128 - DC/AC Converter A High Voltage Power Outlet \"B\" Circuit/Open"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "B0128"
+      ],
+      "retrieved": [
+        {
+          "id": "obdex-b0128",
+          "code": "B0128",
+          "arms": [
+            "exact"
+          ]
+        }
+      ],
+      "expected_source_codes": [
+        "B0128"
+      ],
+      "category": "exact_body",
+      "usage": {
+        "llm_calls": 1,
+        "input_tokens": 1598,
+        "output_tokens": 288
+      },
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 4863.9,
+      "error": null
+    },
+    {
+      "question": "B1826 came up on my 2013 Toyota Land Cruiser Prado. What is it?",
+      "code": "B1826",
+      "make": "Toyota",
+      "model": "Land Cruiser Prado",
+      "year": 2013,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.3,
+      "error": null
+    },
+    {
+      "question": "B196C came up on my 2016 Nissan X-Trail. What is it?",
+      "code": "B196C",
+      "make": "Nissan",
+      "model": "X-Trail",
+      "year": 2016,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.2,
+      "error": null
+    },
+    {
+      "question": "B1C7E came up on my 2016 Toyota Fielder. What is it?",
+      "code": "B1C7E",
+      "make": "Toyota",
+      "model": "Fielder",
+      "year": 2016,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.2,
+      "error": null
+    },
+    {
+      "question": "C1AA9 came up on my 2016 Mercedes-Benz C200. What is it?",
+      "code": "C1AA9",
+      "make": "Mercedes-Benz",
+      "model": "C200",
+      "year": 2016,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.2,
+      "error": null
+    },
+    {
+      "question": "C1B85 came up on my 2016 Mercedes-Benz C200. What is it?",
+      "code": "C1B85",
+      "make": "Mercedes-Benz",
+      "model": "C200",
+      "year": 2016,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.2,
+      "error": null
+    },
+    {
+      "question": "C1FB8 came up on my 2014 Mitsubishi Outlander. What is it?",
+      "code": "C1FB8",
+      "make": "Mitsubishi",
+      "model": "Outlander",
+      "year": 2014,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "P1337 came up on my 2013 Toyota Land Cruiser Prado. What is it?",
+      "code": "P1337",
+      "make": "Toyota",
+      "model": "Land Cruiser Prado",
+      "year": 2013,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "P138A came up on my 2016 Toyota Fielder. What is it?",
+      "code": "P138A",
+      "make": "Toyota",
+      "model": "Fielder",
+      "year": 2016,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "P13C8 came up on my 2015 Nissan Note. What is it?",
+      "code": "P13C8",
+      "make": "Nissan",
+      "model": "Note",
+      "year": 2015,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "P15C1 came up on my 2015 Subaru Forester. What is it?",
+      "code": "P15C1",
+      "make": "Subaru",
+      "model": "Forester",
+      "year": 2015,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "P182F came up on my 2014 Mitsubishi Outlander. What is it?",
+      "code": "P182F",
+      "make": "Mitsubishi",
+      "model": "Outlander",
+      "year": 2014,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "U13FC came up on my 2016 Toyota Fielder. What is it?",
+      "code": "U13FC",
+      "make": "Toyota",
+      "model": "Fielder",
+      "year": 2016,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "U190A came up on my 2017 Mazda CX-5. What is it?",
+      "code": "U190A",
+      "make": "Mazda",
+      "model": "CX-5",
+      "year": 2017,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "U193C came up on my 2015 Toyota Premio. What is it?",
+      "code": "U193C",
+      "make": "Toyota",
+      "model": "Premio",
+      "year": 2015,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "U1EE8 came up on my 2012 Toyota Vitz. What is it?",
+      "code": "U1EE8",
+      "make": "Toyota",
+      "model": "Vitz",
+      "year": 2012,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "manufacturer_specific",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "What does P0FDE mean?",
+      "code": "P0FDE",
+      "make": null,
+      "model": null,
+      "year": null,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "unsupported_generic",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "What does P0F5B mean?",
+      "code": "P0F5B",
+      "make": null,
+      "model": null,
+      "year": null,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "unsupported_generic",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "What does P0F1C mean?",
+      "code": "P0F1C",
+      "make": null,
+      "model": null,
+      "year": null,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "unsupported_generic",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "What does P098C mean?",
+      "code": "P098C",
+      "make": null,
+      "model": null,
+      "year": null,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "unsupported_generic",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    },
+    {
+      "question": "What does P0FFB mean?",
+      "code": "P0FFB",
+      "make": null,
+      "model": null,
+      "year": null,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "retrieved": [],
+      "expected_source_codes": [],
+      "category": "unsupported_generic",
+      "usage": {
+        "llm_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": null,
+      "kb_only": false,
+      "latency_ms": 0.1,
+      "error": null
+    }
+  ]
+}

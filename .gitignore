@@ -26,3 +26,8 @@ mobile/.flutter-plugins-dependencies
 *.keystore
 key.properties
 mobile/logcat.txt
+
+# Test coverage data
+.coverage
+coverage.xml
+htmlcov/

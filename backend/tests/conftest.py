@@ -10,10 +10,13 @@ import tempfile
 from pathlib import Path
 
 _DB_FILE = Path(tempfile.mkdtemp(prefix="autointel-tests-")) / "test.db"
+# CI sets TEST_DATABASE_URL to a throwaway Postgres (with pgvector) so the
+# same suite also runs against the production database engine.
+_DB_URL = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_DB_FILE.as_posix()}"
 
 os.environ.update(
     {
-        "DATABASE_URL": f"sqlite:///{_DB_FILE.as_posix()}",
+        "DATABASE_URL": _DB_URL,
         "ENVIRONMENT": "development",
         "LLM_PROVIDER": "openai",
         "OPENAI_API_KEY": "test-key",
@@ -33,9 +36,18 @@ from models.kb import DiagnosisCache  # noqa: E402
 from utils import rate_limit  # noqa: E402
 
 
+def _prepare_schema():
+    if engine.dialect.name == "postgresql":
+        from sqlalchemy import text
+
+        with engine.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+    Base.metadata.create_all(bind=engine)
+
+
 @pytest.fixture(autouse=True)
 def fresh_db():
-    Base.metadata.create_all(bind=engine)
+    _prepare_schema()
     rate_limit.reset_all()
     yield
     with SessionLocal() as db:
