@@ -64,8 +64,15 @@ def report_fault_code(payload: FaultCodeCreate, db: Session = Depends(get_db),
                       user: User = Depends(get_current_user)):
     """Stores a raw fault code read from the vehicle, then calls the LLM to
     generate and cache a detailed plain-English diagnosis."""
-    _owned_session(db, user.id, payload.session_id)
-    ai_result = explain_fault_code(payload.code, payload.raw_description)
+    session = _owned_session(db, user.id, payload.session_id)
+    vehicle = _owned_vehicle(db, user.id, session.vehicle_id)
+    ai_result = explain_fault_code(
+        payload.code,
+        payload.raw_description,
+        make=vehicle.make,
+        model=vehicle.model,
+        year=vehicle.year,
+    )
 
     fault = FaultCode(
         session_id=payload.session_id,

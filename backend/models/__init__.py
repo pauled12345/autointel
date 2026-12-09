@@ -3,6 +3,7 @@ from models.vehicle import Vehicle
 from models.diagnostic import DiagnosticSession, FaultCode, SensorReading
 from models.maintenance import MaintenanceLog
 from models.fuel import FuelLog
+from models.kb import KbChunk, DiagnosisCache, KbMeta
 
 __all__ = [
     "User",
@@ -12,4 +13,7 @@ __all__ = [
     "SensorReading",
     "MaintenanceLog",
     "FuelLog",
+    "KbChunk",
+    "DiagnosisCache",
+    "KbMeta",
 ]

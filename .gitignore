@@ -5,6 +5,10 @@ __pycache__/
 .env
 *.db
 
+# Private knowledge-base data (licensing: never commit)
+backend/rag/kb/private/*
+!backend/rag/kb/private/.gitkeep
+
 # Flutter
 mobile/.dart_tool/
 mobile/build/

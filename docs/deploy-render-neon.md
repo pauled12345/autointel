@@ -9,8 +9,15 @@ Stable HTTPS URL for the backend, with Neon as the Postgres database.
    `postgresql://user:password@ep-xxxx.region.aws.neon.tech/neondb?sslmode=require`
 3. Keep it for step 2 — this becomes `DATABASE_URL` on Render.
 
-Tables are created automatically on backend startup (`Base.metadata.create_all`),
-so no manual migration is needed for the demo.
+Run the schema migration once you have the connection string (from `backend/`):
+
+```bash
+DATABASE_URL="postgresql://..." alembic upgrade head
+```
+
+Startup also calls `Base.metadata.create_all()` as a local-dev fallback, but
+deployments should use Alembic. Running the baseline on a database that already
+has tables is safe: it skips tables that exist.
 
 ## 2. Render (backend)
 
@@ -50,4 +57,8 @@ the APK even though the build succeeded.
   first request after that takes ~50s. Warm it up before a demo by opening
   `https://<service>.onrender.com/health`.
 - `/health` should return `{"status":"ok"}`.
+- **Knowledge base**: run `backend/rag/bootstrap.sql` once against Neon to add
+  the pgvector HNSW index and the full-text GIN index, then from `backend/` run
+  `python -m rag.ingest` with `GEMINI_API_KEY` set. Retrieval only activates when
+  `RAG_ENABLED=true`.
 - CORS is currently `allow_origins=["*"]` — fine for the demo, tighten later.

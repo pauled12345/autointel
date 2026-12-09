@@ -1,4 +1,29 @@
+import logging
+
+from ai.resilience import CircuitBreaker, TransientError, call_with_retry
+from ai.schemas import diagnosis_schema, gemini_response_schema
 from utils.config import settings
+
+logger = logging.getLogger(__name__)
+
+_openai_breaker = CircuitBreaker(
+    threshold=settings.llm_breaker_threshold,
+    cooldown_s=settings.llm_breaker_cooldown_s,
+)
+_gemini_breaker = CircuitBreaker(
+    threshold=settings.llm_breaker_threshold,
+    cooldown_s=settings.llm_breaker_cooldown_s,
+)
+
+_DIAGNOSIS_RESPONSE_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "diagnosis",
+        "strict": True,
+        "schema": diagnosis_schema(),
+    },
+}
+
 
 def get_llm_client():
     """Returns a thin wrapper exposing .explain() / .chat() regardless of which
@@ -11,25 +36,90 @@ def get_llm_client():
 class _OpenAIClient:
     def __init__(self):
         from openai import OpenAI
-        self.client = OpenAI(api_key=settings.openai_api_key)
+        # max_retries=0: call_with_retry owns the retry loop, so backoff is
+        # applied once instead of being multiplied by the SDK's own retries.
+        self.client = OpenAI(
+            api_key=settings.openai_api_key,
+            timeout=settings.llm_timeout_s,
+            max_retries=0,
+        )
 
     def explain(self, prompt: str, system_prompt: str) -> str:
-        response = self.client.chat.completions.create(
-            model=settings.openai_model,
-            messages=[
+        return call_with_retry(
+            lambda: self._explain_once(prompt, system_prompt),
+            breaker=_openai_breaker,
+            label=f"openai({settings.openai_model}).explain",
+        )
+
+    def _explain_once(self, prompt: str, system_prompt: str) -> str:
+        """Constrains the response to the Diagnosis schema so the model cannot
+        return prose or invent fields. Falls back to a plain call for models
+        that reject json_schema (e.g. an older fine-tune); the service layer
+        still validates the parsed result either way."""
+        from openai import (
+            APIConnectionError,
+            APITimeoutError,
+            BadRequestError,
+            InternalServerError,
+            RateLimitError,
+        )
+
+        transient = (APIConnectionError, APITimeoutError, InternalServerError, RateLimitError)
+        request = {
+            "model": settings.openai_model,
+            "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": prompt},
             ],
-            temperature=0.3,
-        )
+            "temperature": 0.3,
+        }
+
+        try:
+            try:
+                return self._complete(request, structured=True)
+            except BadRequestError as exc:
+                message = str(exc).lower()
+                if "response_format" not in message and "json_schema" not in message:
+                    raise
+                logger.warning(
+                    "Model %s rejected structured output; retrying without it. %s",
+                    settings.openai_model,
+                    exc,
+                )
+                return self._complete(request, structured=False)
+        except transient as exc:
+            raise TransientError(str(exc)) from exc
+
+    def _complete(self, request: dict, *, structured: bool) -> str:
+        kwargs = dict(request)
+        if structured:
+            kwargs["response_format"] = _DIAGNOSIS_RESPONSE_FORMAT
+        response = self.client.chat.completions.create(**kwargs)
         return response.choices[0].message.content
 
     def chat(self, messages: list[dict], system_prompt: str) -> str:
-        response = self.client.chat.completions.create(
-            model=settings.openai_model,
-            messages=[{"role": "system", "content": system_prompt}, *messages],
-            temperature=0.7,
+        return call_with_retry(
+            lambda: self._chat_once(messages, system_prompt),
+            breaker=_openai_breaker,
+            label=f"openai({settings.openai_model}).chat",
         )
+
+    def _chat_once(self, messages: list[dict], system_prompt: str) -> str:
+        from openai import (
+            APIConnectionError,
+            APITimeoutError,
+            InternalServerError,
+            RateLimitError,
+        )
+
+        try:
+            response = self.client.chat.completions.create(
+                model=settings.openai_model,
+                messages=[{"role": "system", "content": system_prompt}, *messages],
+                temperature=0.7,
+            )
+        except (APIConnectionError, APITimeoutError, InternalServerError, RateLimitError) as exc:
+            raise TransientError(str(exc)) from exc
         return response.choices[0].message.content
 
 
@@ -37,15 +127,43 @@ class _GeminiClient:
     def __init__(self):
         import google.generativeai as genai
         genai.configure(api_key=settings.gemini_api_key)
-        self.model = genai.GenerativeModel(
-            "gemini-3.5-flash",
-        )
+        self.model = genai.GenerativeModel(settings.gemini_model)
 
     def explain(self, prompt: str, system_prompt: str) -> str:
-        response = self.model.generate_content(f"{system_prompt}\n\n{prompt}")
+        return call_with_retry(
+            lambda: self._explain_once(prompt, system_prompt),
+            breaker=_gemini_breaker,
+            label=f"gemini({settings.gemini_model}).explain",
+        )
+
+    def _explain_once(self, prompt: str, system_prompt: str) -> str:
+        from google.api_core import exceptions as gexc
+
+        transient = (gexc.ResourceExhausted, gexc.ServiceUnavailable, gexc.DeadlineExceeded, gexc.InternalServerError)
+        try:
+            response = self.model.generate_content(
+                f"{system_prompt}\n\n{prompt}",
+                generation_config={
+                    "response_mime_type": "application/json",
+                    "response_schema": gemini_response_schema(),
+                },
+                request_options={"timeout": settings.llm_timeout_s},
+            )
+        except transient as exc:
+            raise TransientError(str(exc)) from exc
         return response.text
 
     def chat(self, messages: list[dict], system_prompt: str) -> str:
+        return call_with_retry(
+            lambda: self._chat_once(messages, system_prompt),
+            breaker=_gemini_breaker,
+            label=f"gemini({settings.gemini_model}).chat",
+        )
+
+    def _chat_once(self, messages: list[dict], system_prompt: str) -> str:
+        from google.api_core import exceptions as gexc
+
+        transient = (gexc.ResourceExhausted, gexc.ServiceUnavailable, gexc.DeadlineExceeded, gexc.InternalServerError)
         history = []
         first_user = True
         for m in messages:
@@ -56,4 +174,13 @@ class _GeminiClient:
                 first_user = False
             history.append({"role": role, "parts": [content]})
         last = history.pop()
-        return self.model.start_chat(history=history).send_message(last["parts"][0]).text
+
+        try:
+            chat = self.model.start_chat(history=history)
+            response = chat.send_message(
+                last["parts"][0],
+                request_options={"timeout": settings.llm_timeout_s},
+            )
+        except transient as exc:
+            raise TransientError(str(exc)) from exc
+        return response.text

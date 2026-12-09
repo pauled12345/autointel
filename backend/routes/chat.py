@@ -1,10 +1,12 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from database.database import get_db
 from services.auth_service import get_current_user
 from models.user import User
-from services.llm_service import chat
+from services.llm_service import chat_with_sources
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -25,12 +27,22 @@ class ChatRequest(BaseModel):
     messages: list[ChatMessage]
 
 
+class ChatSource(BaseModel):
+    id: str
+    citation: str
+
+
 class ChatResponse(BaseModel):
     reply: str
+    # ``grounded`` means reference material was supplied to the model. A
+    # free-text reply cannot prove which sources it used, so confidence stays
+    # low even when sources are listed.
+    sources: list[ChatSource] = Field(default_factory=list)
+    grounded: bool = False
+    confidence: Literal["low", "medium", "high"] = "low"
 
 
 @router.post("/", response_model=ChatResponse)
 def send_chat(payload: ChatRequest, db=Depends(get_db), user: User = Depends(get_current_user)):
     messages = [{"role": m.role, "content": m.content} for m in payload.messages]
-    reply = chat(messages)
-    return ChatResponse(reply=reply)
+    return ChatResponse(**chat_with_sources(messages))

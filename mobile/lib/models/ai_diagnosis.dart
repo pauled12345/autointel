@@ -1,5 +1,13 @@
 import 'dart:convert';
 
+/// A reference the backend verified the diagnosis against.
+class DiagnosisSource {
+  final String id;
+  final String citation;
+
+  const DiagnosisSource({required this.id, required this.citation});
+}
+
 /// A rich, structured AI diagnosis for a single fault code.
 class AiDiagnosis {
   final String plainExplanation;
@@ -10,6 +18,14 @@ class AiDiagnosis {
   final String repairDifficulty;
   final String estimatedCost;
 
+  /// References the answer is grounded in. Empty means the answer came from
+  /// the model's general knowledge and was not checked against the database.
+  final List<DiagnosisSource> sources;
+
+  /// How well the evidence supports the answer: "low", "medium" or "high".
+  /// Set by the backend from what it retrieved, never by the model alone.
+  final String confidence;
+
   const AiDiagnosis({
     required this.plainExplanation,
     this.likelyCauses = const [],
@@ -18,7 +34,11 @@ class AiDiagnosis {
     this.recommendedAction = '',
     this.repairDifficulty = 'medium',
     this.estimatedCost = '',
+    this.sources = const [],
+    this.confidence = 'low',
   });
+
+  bool get isGrounded => sources.isNotEmpty;
 
   /// Parses a backend `ai_explanation` value, which is a JSON string. Falls
   /// back to treating plain text as the explanation when it isn't JSON.
@@ -52,7 +72,27 @@ class AiDiagnosis {
       recommendedAction: (json['recommended_action'] as String?)?.trim() ?? '',
       repairDifficulty: (json['repair_difficulty'] as String?) ?? 'medium',
       estimatedCost: (json['estimated_cost'] as String?)?.trim() ?? '',
+      sources: _sources(json['sources']),
+      confidence: _confidence(json['confidence']),
     );
+  }
+
+  static List<DiagnosisSource> _sources(dynamic value) {
+    if (value is! List) return const [];
+    return value
+        .whereType<Map>()
+        .map((e) => DiagnosisSource(
+              id: (e['id'] ?? '').toString(),
+              citation: (e['citation'] ?? '').toString().trim(),
+            ))
+        .where((s) => s.citation.isNotEmpty)
+        .toList();
+  }
+
+  static String _confidence(dynamic value) {
+    const allowed = {'low', 'medium', 'high'};
+    final text = value?.toString().toLowerCase();
+    return allowed.contains(text) ? text! : 'low';
   }
 
   static List<String> _stringList(dynamic value) {

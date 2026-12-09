@@ -22,5 +22,9 @@ services:
       # Sign JWTs with a strong secret; Render generates one.
       - key: JWT_SECRET
         generateValue: true
+      # Anything but "development" makes the API refuse to start with a
+      # default or short JWT_SECRET.
+      - key: ENVIRONMENT
+        value: production
       - key: PYTHON_VERSION
         value: 3.12.7

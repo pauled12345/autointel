@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../models/ai_diagnosis.dart';
 import '../models/dtc.dart';
 import '../services/ai_service.dart';
 import '../services/data_repository.dart';
@@ -422,7 +423,14 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _severityBadge(dtc.severity),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _severityBadge(dtc.severity),
+                  if (diagnosis != null) _confidenceBadge(diagnosis),
+                ],
+              ),
               const SizedBox(height: 16),
               _sectionTitle(context, 'What it means'),
               Text(
@@ -456,6 +464,10 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                       Chip(label: Text('Est. cost: ${diagnosis.estimatedCost}')),
                   ],
                 ),
+              ],
+              if (diagnosis != null) ...[
+                const SizedBox(height: 16),
+                _sourcesSection(context, diagnosis),
               ],
               const SizedBox(height: 16),
               _disclaimerNote(context),
@@ -499,6 +511,54 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         'Severity: ${severity.toUpperCase()}',
         style: TextStyle(color: color, fontWeight: FontWeight.bold),
       ),
+    );
+  }
+
+  /// Confidence is computed by the backend from the evidence it found, so the
+  /// driver can tell a verified answer from the model's general knowledge.
+  Widget _confidenceBadge(AiDiagnosis diagnosis) {
+    final (Color color, IconData icon, String label) = switch (diagnosis.confidence) {
+      'high' => (Colors.green, Icons.verified, 'Verified · high confidence'),
+      'medium' => (Colors.blue, Icons.fact_check, 'Verified · medium confidence'),
+      _ => (Colors.grey, Icons.help_outline, 'Unverified · low confidence'),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
+  Widget _sourcesSection(BuildContext context, AiDiagnosis diagnosis) {
+    final muted = Theme.of(context).textTheme.bodySmall;
+    if (!diagnosis.isGrounded) {
+      return Text(
+        'Not checked against the AutoIntel fault-code database. '
+        'Treat specific causes and costs as general guidance only.',
+        style: muted?.copyWith(fontStyle: FontStyle.italic),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(context, 'Sources'),
+        ...diagnosis.sources.map(
+          (s) => Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Text('[${s.id}] ${s.citation}', style: muted),
+          ),
+        ),
+      ],
     );
   }
 

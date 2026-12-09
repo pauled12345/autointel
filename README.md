@@ -31,9 +31,13 @@ referenced by `FIREBASE_CREDENTIALS_PATH` in `.env`.
 Create the database and run migrations:
 ```bash
 createdb autointel
-alembic revision --autogenerate -m "initial schema"
 alembic upgrade head
 ```
+
+The baseline migration (`0001_initial_schema`) covers every table, including the
+knowledge-base tables and pgvector objects. If your database was already created
+by `Base.metadata.create_all()`, the migration skips tables that already exist,
+so running `alembic upgrade head` is safe (or use `alembic stamp head`).
 
 Run the API:
 ```bash
@@ -145,7 +149,8 @@ AutoIntel/
 - [x] Prompt template (`prompts/diagnostic_prompt.py`)
 - [x] `fault_codes.ai_explanation` cached per code per session (schema supports it)
 - [ ] Test full loop once Phase 3 delivers real fault codes: code in → explanation out → rendered in `diagnostics_screen.dart`
-- [ ] Add retry/error handling around LLM calls (malformed JSON fallback exists; no network-failure handling yet)
+- [x] Retry/backoff, timeouts and a circuit breaker around LLM calls (`ai/resilience.py`)
+- [x] Diagnosis cache per code + vehicle + prompt/KB/model version (fallbacks are never cached)
 
 ### Phase 5 — Maintenance & Fuel Tracking 🚧 Backend only
 - [x] `maintenance_logs` / `fuel_logs` tables + models + schemas
@@ -159,13 +164,16 @@ AutoIntel/
 - [ ] Notification preferences in user settings
 
 ### Phase 7 — Polish & Deployment ⬜ Not started
-- [ ] Tighten CORS (`main.py` currently allows `*`)
+- [x] Tighten CORS (now `CORS_ORIGINS`, empty by default; the native app ignores CORS)
+- [x] Refuse to start outside development with a default/short `JWT_SECRET`
+- [x] Initial Alembic migration (`0001_initial_schema`) for all tables + pgvector objects
 - [ ] Switch startup from `Base.metadata.create_all()` to Alembic-only migrations
 - [ ] Dockerfile(s) for backend
 - [ ] Deploy to Railway or Render, connect managed Postgres
 - [ ] Environment-specific config (dev/staging/prod)
 - [ ] App icons, splash branding, store listing assets
-- [ ] Basic test coverage (auth flow, diagnostics endpoint, LLM service parsing)
+- [x] Offline tests for config security, diagnosis cache, grounding guards, parsing (`pytest tests`)
+- [ ] Route-level tests (auth flow, diagnostics endpoint)
 
 ## Legal & Compliance
 
@@ -180,9 +188,13 @@ actual data your backend collects) and have them reviewed by a qualified attorne
 for your jurisdiction before publishing.
 
 ## Known Issues
-- `alembic/versions/` is currently empty — no migration has been generated yet.
-  `main.py` falls back to `Base.metadata.create_all()` for local dev, which
-  should not be relied on once you're ready to deploy.
+- `main.py` still calls `Base.metadata.create_all()` on startup as a local-dev
+  fallback. The baseline migration in `alembic/versions/0001_initial_schema.py`
+  is now the schema source of truth for deployments; run `alembic upgrade head`
+  before going live.
+- `create_all()` does not create the pgvector HNSW index or the full-text GIN
+  index. Run `backend/rag/bootstrap.sql` once against Postgres before ingesting
+  the knowledge base.
 - `obd_reader.py`'s OBD connection calls are synchronous/blocking — if ever
   called from an async route directly, they'll block the event loop. Fine for
   a local CLI/test script; needs `run_in_threadpool` if it's ever called from FastAPI.
