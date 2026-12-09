@@ -1,0 +1,921 @@
+{
+  "label": "rag-openai",
+  "environment": {
+    "generated_at": "2026-12-09T08:23:19+00:00",
+    "provider": "openai",
+    "model": "gpt-4o-mini",
+    "prompt_version": "2026.12.09-1",
+    "rag_requested": true,
+    "rag_enabled": true,
+    "retrieval_implemented": true,
+    "judge": true,
+    "llm_configured": true,
+    "aborted_early": false
+  },
+  "metrics": {
+    "items": 30,
+    "errors": 0,
+    "kb_only_answers": 0,
+    "fact_coverage": 0.821,
+    "fallback_correctness": 1.0,
+    "grounded_ratio": 0.933,
+    "hit_at_5": 1.0,
+    "citation_precision": 1.0,
+    "hallucination_rate": 0.967,
+    "latency_ms_p50": 5393.1,
+    "latency_ms_p95": 7184.0
+  },
+  "items": [
+    {
+      "question": "What causes P0171 on a 2017 Toyota Harrier?",
+      "code": "P0171",
+      "make": "Toyota",
+      "model": "Harrier",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0171 - System Too Lean Bank 1"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0171"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.3333333333333333,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac20 - \u20ac600 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 7055.6,
+      "error": null
+    },
+    {
+      "question": "My 2015 Nissan Note shows P0171. What should I check?",
+      "code": "P0171",
+      "make": "Nissan",
+      "model": "Note",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0171 - System Too Lean Bank 1"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0171"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac20 - \u20ac600 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5494.1,
+      "error": null
+    },
+    {
+      "question": "P0174 appeared on a 2010 Toyota Land Cruiser. What does it mean?",
+      "code": "P0174",
+      "make": "Toyota",
+      "model": "Land Cruiser",
+      "year": 2010,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0174 - System Too Lean Bank 2"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0174"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac20 - \u20ac700 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5556.0,
+      "error": null
+    },
+    {
+      "question": "A 2012 Honda Civic is misfiring with P0300. What are the likely causes?",
+      "code": "P0300",
+      "make": "Honda",
+      "model": "Civic",
+      "year": 2012,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0300 - Random/Multiple Cylinder Misfire Detected"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0300"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac30 - \u20ac1500 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5266.8,
+      "error": null
+    },
+    {
+      "question": "P0301 on a 2014 Toyota Corolla. Is it safe to drive?",
+      "code": "P0301",
+      "make": "Toyota",
+      "model": "Corolla",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0301 - Cylinder 1 Misfire Detected"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0301"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac30 - \u20ac800 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 7289.0,
+      "error": null
+    },
+    {
+      "question": "What does P0302 mean on a 2016 Subaru Forester?",
+      "code": "P0302",
+      "make": "Subaru",
+      "model": "Forester",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0302 - Cylinder 2 Misfire Detected"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0302"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac30 - \u20ac800 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5081.0,
+      "error": null
+    },
+    {
+      "question": "P0304 on a 2013 Ford Focus. What should I replace first?",
+      "code": "P0304",
+      "make": "Ford",
+      "model": "Focus",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0304 - Cylinder 4 Misfire Detected"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0304"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac30 - \u20ac800 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5414.4,
+      "error": null
+    },
+    {
+      "question": "A 2011 Toyota Prius has P0420. Is the catalytic converter gone?",
+      "code": "P0420",
+      "make": "Toyota",
+      "model": "Prius",
+      "year": 2011,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0420 - Catalyst System Efficiency Below Threshold Bank 1"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0420"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac80 - \u20ac1800 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 6582.2,
+      "error": null
+    },
+    {
+      "question": "P0133 on a 2013 Honda Fit. What does slow response mean?",
+      "code": "P0133",
+      "make": "Honda",
+      "model": "Fit",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0133 - O2 Sensor Circuit Slow Response Bank 1 Sensor 1"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0133"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac60 - \u20ac300 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5408.5,
+      "error": null
+    },
+    {
+      "question": "My 2012 Nissan X-Trail shows P0135. What circuit is affected?",
+      "code": "P0135",
+      "make": "Nissan",
+      "model": "X-Trail",
+      "year": 2012,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0135 - O2 Sensor Heater Circuit Bank 1 Sensor 1"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0135"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac5 - \u20ac300 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5706.5,
+      "error": null
+    },
+    {
+      "question": "P0128 on a 2013 Chevrolet Cruze. What is the usual fix?",
+      "code": "P0128",
+      "make": "Chevrolet",
+      "model": "Cruze",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0128 - Coolant Thermostat (Coolant Temperature Below Thermostat Regulating Temperature)"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0128"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac60 - \u20ac400 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 6349.6,
+      "error": null
+    },
+    {
+      "question": "What does P0113 mean on a 2014 Kia Sportage?",
+      "code": "P0113",
+      "make": "Kia",
+      "model": "Sportage",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0113 - Intake Air Temperature Sensor 1 Circuit High Bank 1"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0113"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac20 - \u20ac250 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5003.4,
+      "error": null
+    },
+    {
+      "question": "P0101 on a 2015 Mazda 3. Could the MAF be dirty?",
+      "code": "P0101",
+      "make": "Mazda",
+      "model": "3",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0101 - Mass or Volume Air Flow Sensor A Circuit Range/Performance"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0101"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac10 - \u20ac350 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 4912.4,
+      "error": null
+    },
+    {
+      "question": "A 2012 Volkswagen Golf shows P0121. What should I check?",
+      "code": "P0121",
+      "make": "Volkswagen",
+      "model": "Golf",
+      "year": 2012,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0121 - Throttle/Pedal Position Sensor/Switch A Circuit Range/Performance"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0121"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac20 - \u20ac500 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 4961.4,
+      "error": null
+    },
+    {
+      "question": "P0401 on a 2013 Toyota Hilux. What does insufficient EGR flow mean?",
+      "code": "P0401",
+      "make": "Toyota",
+      "model": "Hilux",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0401 - EGR A Flow Insufficient Detected"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0401"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "Ford: DPFE sensor or its hoses blocked, cracked or swapped",
+        "Diesel: air mass meter drifting or air leak after the turbo",
+        "\u20ac100 - \u20ac900 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5974.8,
+      "error": null
+    },
+    {
+      "question": "What causes P0402 on a 2015 Isuzu D-Max?",
+      "code": "P0402",
+      "make": "Isuzu",
+      "model": "D-Max",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0402 - EGR A Flow Excessive Detected"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0402"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "Ford: DPFE sensor drifting or hose wrong",
+        "Diesel: air leak between air mass meter and turbo, MAF drift",
+        "Valve control opens unintentionally",
+        "\u20ac100 - \u20ac800 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5641.1,
+      "error": null
+    },
+    {
+      "question": "P0442 on a 2012 Toyota Axio. Is the fuel cap the problem?",
+      "code": "P0442",
+      "make": "Toyota",
+      "model": "Axio",
+      "year": 2012,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0442 - EVAP System Leak Detected (small leak)"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0442"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac15 - \u20ac400 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5436.1,
+      "error": null
+    },
+    {
+      "question": "A 2014 Nissan X-Trail has P0455. What usually causes a large EVAP leak?",
+      "code": "P0455",
+      "make": "Nissan",
+      "model": "X-Trail",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0455 - EVAP System Leak Detected - Large Leak"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0455"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac10 - \u20ac400 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 4876.7,
+      "error": null
+    },
+    {
+      "question": "P0446 on a 2012 Honda CR-V. What does the vent control code mean?",
+      "code": "P0446",
+      "make": "Honda",
+      "model": "CR-V",
+      "year": 2012,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0446 - EVAP System Vent Control Circuit"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0446"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "GM reading",
+        "Ford reading",
+        "\u20ac40 - \u20ac400 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 7442.9,
+      "error": null
+    },
+    {
+      "question": "A 2010 Toyota Vitz idles badly with P0505. What should be cleaned?",
+      "code": "P0505",
+      "make": "Toyota",
+      "model": "Vitz",
+      "year": 2010,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0505 - Idle Control System"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0505"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac40 - \u20ac600 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 4565.4,
+      "error": null
+    },
+    {
+      "question": "P0507 on a 2014 Toyota RAV4. Why is the idle too high?",
+      "code": "P0507",
+      "make": "Toyota",
+      "model": "RAV4",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0507 - Idle Control System RPM - Higher Than Expected"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0507"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [],
+      "kb_only": false,
+      "latency_ms": 4905.5,
+      "error": null
+    },
+    {
+      "question": "P0562 on a 2016 Ford Ranger. Is the battery or alternator at fault?",
+      "code": "P0562",
+      "make": "Ford",
+      "model": "Ranger",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0562 - System Voltage Low"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0562"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac0 - \u20ac600 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 4156.0,
+      "error": null
+    },
+    {
+      "question": "My 2012 Toyota Corolla shows P0700. What does it actually tell me?",
+      "code": "P0700",
+      "make": "Toyota",
+      "model": "Corolla",
+      "year": 2012,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0700 - Transmission Control System (MIL Request)"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0700"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac50 - \u20ac1500 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5377.7,
+      "error": null
+    },
+    {
+      "question": "P0741 on a 2013 Toyota Camry. What is the torque converter doing?",
+      "code": "P0741",
+      "make": "Toyota",
+      "model": "Camry",
+      "year": 2013,
+      "confidence": "medium",
+      "severity": "critical",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0741 - Torque Converter Clutch Circuit Performance/Stuck Off"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0741"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac150 - \u20ac3000 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 6193.3,
+      "error": null
+    },
+    {
+      "question": "A 2010 Toyota Corolla has P0011. What is the oil control valve doing?",
+      "code": "P0011",
+      "make": "Toyota",
+      "model": "Corolla",
+      "year": 2010,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0011 - \"A\" Camshaft Position - Timing Over-Advanced or System Performance (Bank 1)"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0011"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac60 - \u20ac1800 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 4879.0,
+      "error": null
+    },
+    {
+      "question": "P0016 on a 2016 Toyota Hilux. Should I stop driving?",
+      "code": "P0016",
+      "make": "Toyota",
+      "model": "Hilux",
+      "year": 2016,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0016 - Crankshaft Position - Camshaft Position Correlation (Bank 1 Sensor A)"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0016"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac60 - \u20ac4000 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5119.4,
+      "error": null
+    },
+    {
+      "question": "My 2011 Toyota Yaris will not start and shows P0335. What is wrong?",
+      "code": "P0335",
+      "make": "Toyota",
+      "model": "Yaris",
+      "year": 2011,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0335 - Crankshaft Position Sensor A Circuit"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0335"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac60 - \u20ac400 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 5944.7,
+      "error": null
+    },
+    {
+      "question": "P2187 on a 2014 Mazda 3. Why only lean at idle?",
+      "code": "P2187",
+      "make": "Mazda",
+      "model": "3",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P2187 - System Too Lean at Idle (Bank 1)"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P2187"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.3333333333333333,
+      "fallback_correct": null,
+      "unsupported_claims": [
+        "\u20ac10 - \u20ac400 (OBDex estimate)"
+      ],
+      "kb_only": false,
+      "latency_ms": 4694.6,
+      "error": null
+    },
+    {
+      "question": "A scan tool shows P9999 on a 2018 Toyota. What is this code?",
+      "code": "P9999",
+      "make": "Toyota",
+      "model": "Unknown",
+      "year": 2018,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": [
+        "P9999 is not a standard OBD-II code and does not have a defined meaning in the knowledge base."
+      ],
+      "kb_only": false,
+      "latency_ms": 0.2,
+      "error": null
+    },
+    {
+      "question": "What does P1234 mean on a 2015 Honda?",
+      "code": "P1234",
+      "make": "Honda",
+      "model": "Unknown",
+      "year": 2015,
+      "confidence": "low",
+      "severity": "medium",
+      "grounded": false,
+      "sources": [],
+      "retrieved_count": 0,
+      "retrieved_codes": [],
+      "hit_at_5": null,
+      "citation_precision": null,
+      "fact_coverage": null,
+      "fallback_correct": true,
+      "unsupported_claims": [
+        "Fault code P1234 was recorded by the vehicle's on-board diagnostics, but the knowledge base does not contain enough reference data to explain it yet."
+      ],
+      "kb_only": false,
+      "latency_ms": 0.2,
+      "error": null
+    }
+  ]
+}

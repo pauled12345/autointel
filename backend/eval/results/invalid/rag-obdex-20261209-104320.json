@@ -1,0 +1,110 @@
+{
+  "label": "rag-obdex",
+  "environment": {
+    "generated_at": "2026-12-09T07:43:20+00:00",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash",
+    "prompt_version": "2026.12.09-1",
+    "rag_requested": true,
+    "rag_enabled": true,
+    "retrieval_implemented": true,
+    "judge": true,
+    "llm_configured": true,
+    "aborted_early": true
+  },
+  "metrics": {
+    "items": 3,
+    "errors": 0,
+    "fact_coverage": 0.778,
+    "fallback_correctness": null,
+    "grounded_ratio": 1.0,
+    "hit_at_5": 1.0,
+    "citation_precision": 1.0,
+    "hallucination_rate": null,
+    "latency_ms_p50": 3424.5,
+    "latency_ms_p95": 4368.1
+  },
+  "items": [
+    {
+      "question": "What causes P0171 on a 2017 Toyota Harrier?",
+      "code": "P0171",
+      "make": "Toyota",
+      "model": "Harrier",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0171 - System Too Lean Bank 1"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0171"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "latency_ms": 4472.9,
+      "error": null
+    },
+    {
+      "question": "My 2015 Nissan Note shows P0171. What should I check?",
+      "code": "P0171",
+      "make": "Nissan",
+      "model": "Note",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0171 - System Too Lean Bank 1"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0171"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "latency_ms": 3219.5,
+      "error": null
+    },
+    {
+      "question": "P0174 appeared on a 2010 Toyota Land Cruiser. What does it mean?",
+      "code": "P0174",
+      "make": "Toyota",
+      "model": "Land Cruiser",
+      "year": 2010,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0174 - System Too Lean Bank 2"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0174"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "latency_ms": 3424.5,
+      "error": null
+    }
+  ]
+}

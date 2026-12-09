@@ -1,0 +1,170 @@
+{
+  "label": "rag-obdex",
+  "environment": {
+    "generated_at": "2026-12-09T07:50:32+00:00",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash",
+    "prompt_version": "2026.12.09-1",
+    "rag_requested": true,
+    "rag_enabled": true,
+    "retrieval_implemented": true,
+    "judge": true,
+    "llm_configured": true,
+    "aborted_early": true
+  },
+  "metrics": {
+    "items": 5,
+    "errors": 0,
+    "kb_only_answers": 5,
+    "fact_coverage": null,
+    "fallback_correctness": null,
+    "grounded_ratio": 1.0,
+    "hit_at_5": 1.0,
+    "citation_precision": 1.0,
+    "hallucination_rate": null,
+    "latency_ms_p50": 3311.6,
+    "latency_ms_p95": 4943.3
+  },
+  "items": [
+    {
+      "question": "What causes P0171 on a 2017 Toyota Harrier?",
+      "code": "P0171",
+      "make": "Toyota",
+      "model": "Harrier",
+      "year": 2017,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0171 - System Too Lean Bank 1"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0171"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": true,
+      "latency_ms": 5230.5,
+      "error": null
+    },
+    {
+      "question": "My 2015 Nissan Note shows P0171. What should I check?",
+      "code": "P0171",
+      "make": "Nissan",
+      "model": "Note",
+      "year": 2015,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0171 - System Too Lean Bank 1"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0171"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 0.6666666666666666,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": true,
+      "latency_ms": 3311.6,
+      "error": null
+    },
+    {
+      "question": "P0174 appeared on a 2010 Toyota Land Cruiser. What does it mean?",
+      "code": "P0174",
+      "make": "Toyota",
+      "model": "Land Cruiser",
+      "year": 2010,
+      "confidence": "medium",
+      "severity": "medium",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0174 - System Too Lean Bank 2"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0174"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": true,
+      "latency_ms": 3794.3,
+      "error": null
+    },
+    {
+      "question": "A 2012 Honda Civic is misfiring with P0300. What are the likely causes?",
+      "code": "P0300",
+      "make": "Honda",
+      "model": "Civic",
+      "year": 2012,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0300 - Random/Multiple Cylinder Misfire Detected"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0300"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": true,
+      "latency_ms": 3273.7,
+      "error": null
+    },
+    {
+      "question": "P0301 on a 2014 Toyota Corolla. Is it safe to drive?",
+      "code": "P0301",
+      "make": "Toyota",
+      "model": "Corolla",
+      "year": 2014,
+      "confidence": "medium",
+      "severity": "high",
+      "grounded": true,
+      "sources": [
+        {
+          "id": "S1",
+          "citation": "OBDex P0301 - Cylinder 1 Misfire Detected"
+        }
+      ],
+      "retrieved_count": 1,
+      "retrieved_codes": [
+        "P0301"
+      ],
+      "hit_at_5": true,
+      "citation_precision": 1.0,
+      "fact_coverage": 1.0,
+      "fallback_correct": null,
+      "unsupported_claims": null,
+      "kb_only": true,
+      "latency_ms": 3014.3,
+      "error": null
+    }
+  ]
+}
