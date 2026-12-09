@@ -1,5 +1,6 @@
 import 'obd/elm327_client.dart';
 import 'obd/dtc_parser.dart';
+import 'obd/obd_transport.dart';
 import 'obd/pid_parser.dart';
 
 /// Decodes a Mode 03 reply into a list of fault-code strings.
@@ -23,10 +24,19 @@ class DiagnosticsService {
 
   /// Mode 01 — read all [kLivePids] once, then append the derived instant
   /// fuel economy (km/l = Speed ÷ Fuel Rate).
+  ///
+  /// A PID that times out or isn't supported by this car is skipped (many
+  /// cars don't report fuel rate). Any other transport error means the link
+  /// is gone and is rethrown.
   Future<List<PidReading>> readLiveData() async {
     final readings = <PidReading>[];
     for (final pid in kLivePids) {
-      final response = await client.sendCommand(pid.pid);
+      final String response;
+      try {
+        response = await client.sendCommand(pid.pid);
+      } on ObdTimeoutException {
+        continue;
+      }
       final reading = decodePid(pid, response);
       if (reading != null) readings.add(reading);
     }
@@ -45,6 +55,8 @@ class DiagnosticsService {
       if (r.spec.pid == '015E') fuelRate = r.value;
     }
     if (speed == null || fuelRate == null || fuelRate <= 0) return null;
-    return PidReading(kFuelEconomySpec, speed / fuelRate);
+    final economy = speed / fuelRate;
+    if (!economy.isFinite || economy > kMaxFuelEconomy) return null;
+    return PidReading(kFuelEconomySpec, economy);
   }
 }

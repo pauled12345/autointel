@@ -13,6 +13,14 @@ import 'auth_service.dart';
 /// with a JWT). Replaces the old Firebase/mock implementations.
 class BackendAuthService implements AuthService {
   final ApiService _api = ApiService();
+
+  BackendAuthService() {
+    // Token expired, revoked (logout elsewhere, password change) or account
+    // deleted: return to sign-in instead of failing every request.
+    ApiService.onUnauthorized = () {
+      if (_currentUser != null) _signOutLocally();
+    };
+  }
   final StreamController<AppUser?> _controller =
       StreamController<AppUser?>.broadcast();
 
@@ -39,10 +47,23 @@ class BackendAuthService implements AuthService {
 
   @override
   Future<void> signOut() async {
+    // Revoke the token on the server too, so a copy of it (another device, a
+    // backup) stops working. Best effort: signing out must work offline.
+    if (ApiService.token != null) {
+      try {
+        await _api.logout();
+      } catch (_) {}
+    }
+    _signOutLocally();
+  }
+
+  /// Drops the session without calling the server (the server already
+  /// rejected the token).
+  void _signOutLocally() {
     _currentUser = null;
     ApiService.token = null;
     _controller.add(null);
-    await _clearStoredSession();
+    _clearStoredSession();
   }
 
   /// Restores the last session at startup if its token has not expired, so

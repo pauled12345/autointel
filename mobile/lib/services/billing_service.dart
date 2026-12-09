@@ -22,6 +22,9 @@ class BillingService extends ChangeNotifier {
   StreamSubscription<List<PurchaseDetails>>? _subscription;
 
   String _plan = 'free';
+  // From /billing/plan; passed to Google Play as the obfuscated account id so
+  // the server can tell which AutoIntel account a subscription belongs to.
+  String? _accountRef;
   ProductDetails? _product;
   bool _storeAvailable = false;
   bool _busy = false;
@@ -45,7 +48,9 @@ class BillingService extends ChangeNotifier {
   /// Reads the plan from the server, and the price from Google Play.
   Future<void> refresh() async {
     try {
-      _plan = (await _api.getPlan())['plan'] as String? ?? 'free';
+      final plan = await _api.getPlan();
+      _plan = plan['plan'] as String? ?? 'free';
+      _accountRef = plan['account_ref'] as String? ?? _accountRef;
     } catch (_) {
       // Offline: keep the last known plan rather than locking the user out.
     }
@@ -71,7 +76,9 @@ class BillingService extends ChangeNotifier {
     _message = null;
     try {
       // Subscriptions are bought with buyNonConsumable in in_app_purchase.
-      await _iap.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: product));
+      await _iap.buyNonConsumable(
+        purchaseParam: PurchaseParam(productDetails: product, applicationUserName: _accountRef),
+      );
     } catch (e) {
       _setMessage('Could not start the purchase: $e');
       _setBusy(false);

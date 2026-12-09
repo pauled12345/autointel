@@ -84,7 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         border: OutlineInputBorder(),
                       ),
                       validator: (v) =>
-                          (v == null || v.length < 6) ? 'At least 6 characters' : null,
+                          (v == null || v.length < 8) ? 'At least 8 characters' : null,
                       onFieldSubmitted: (_) => _submit(),
                     ),
                     const SizedBox(height: 24),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -11,6 +12,7 @@ import '../services/obd_service.dart';
 import '../services/obd/adapter_picker.dart';
 import '../services/obd/obd_transport.dart';
 import '../services/obd/pid_parser.dart';
+import '../services/reading_sync.dart';
 import '../utils/bluetooth_permissions.dart';
 import '../utils/severity.dart';
 import 'chat_screen.dart';
@@ -51,6 +53,12 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   List<Dtc> _codes = [];
   List<PidReading> _live = [];
   Timer? _pollTimer;
+  Timer? _syncTimer;
+  late final ReadingSync _sync = ReadingSync(upload: _repo.uploadSensorReadings);
+
+  /// True while a live-data read is in progress; the poll timer skips ticks
+  /// instead of stacking reads on a slow adapter.
+  bool _refreshing = false;
 
   bool _busy = false;
   bool _initialized = false;
@@ -60,6 +68,8 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   @override
   void initState() {
     super.initState();
+    // Readings left unsent by a previous run (offline, app killed).
+    _sync.restore().then((_) => _sync.flush());
     if (widget.autoRun) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _runFullDiagnostic());
     }
@@ -68,6 +78,8 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   @override
   void dispose() {
     _pollTimer?.cancel();
+    _syncTimer?.cancel();
+    _sync.flush(); // best effort; whatever fails is persisted for next time
     _obd.disconnect();
     super.dispose();
   }
@@ -202,7 +214,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   /// to the offline knowledge base when the backend is unreachable.
   Future<List<Dtc>> _explainCodes(List<String> codes) async {
     try {
-      final sessionId = await _repo.startDiagnosticsSession(widget.vehicleId);
+      final sessionId = await _repo.startDiagnosticsSession(widget.vehicleId, clientId: _newClientId());
       _sessionId = sessionId;
       final enriched = <Dtc>[];
       for (final code in codes) {
@@ -246,36 +258,36 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
 
   Future<void> _refreshLive() async {
     final service = _diagnostics;
-    if (service == null) return;
+    if (service == null || _refreshing) return;
+    _refreshing = true;
     try {
       final readings = await service.readLiveData();
       if (mounted) setState(() => _live = readings);
-      _reportSensorReadings(readings);
+      _queueSensorReadings(readings);
     } catch (error) {
       _append('Live data failed: $error');
       _stopPolling();
+    } finally {
+      _refreshing = false;
     }
   }
 
-  void _reportSensorReadings(List<PidReading> readings) {
+  /// Readings are queued and uploaded in batches (see [ReadingSync]) instead
+  /// of one request per reading per second.
+  void _queueSensorReadings(List<PidReading> readings) {
     final sessionId = _sessionId;
     if (sessionId == null) return;
+    final now = DateTime.now();
     for (final r in readings) {
-      _sendSensorReading(sessionId, r);
+      _sync.add(sessionId, r, at: now);
     }
   }
 
-  Future<void> _sendSensorReading(String sessionId, PidReading reading) async {
-    try {
-      await _repo.reportSensorReading(
-        sessionId,
-        reading.spec.name,
-        reading.value,
-        reading.spec.unit,
-      );
-    } catch (_) {
-      // best-effort — ignore reporting failures
-    }
+  static String _newClientId() {
+    final random = Random.secure();
+    return List<int>.generate(16, (_) => random.nextInt(256))
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
   }
 
   void _togglePolling(bool value) {
@@ -283,6 +295,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     if (value) {
       _refreshLive();
       _pollTimer = Timer.periodic(const Duration(seconds: 1), (_) => _refreshLive());
+      _syncTimer ??= Timer.periodic(const Duration(seconds: 10), (_) => _sync.flush());
     } else {
       _stopPolling();
     }
@@ -291,6 +304,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   void _stopPolling() {
     _pollTimer?.cancel();
     _pollTimer = null;
+    _syncTimer?.cancel();
+    _syncTimer = null;
+    _sync.flush();
     if (mounted && _polling) setState(() => _polling = false);
   }
 

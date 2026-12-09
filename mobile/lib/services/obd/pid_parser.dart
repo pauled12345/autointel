@@ -21,6 +21,10 @@ const List<PidSpec> kLivePids = [
 /// [DiagnosticsService] as Speed ÷ Fuel Rate.
 const PidSpec kFuelEconomySpec = PidSpec('DERIVED_KM_L', 'Fuel Economy', 'km/l');
 
+/// Upper bound for the derived economy. Near-zero fuel rates (coasting with
+/// fuel cut) give meaningless huge values; the backend rejects them too.
+const double kMaxFuelEconomy = 200;
+
 /// A decoded live reading.
 class PidReading {
   final PidSpec spec;
@@ -28,6 +32,32 @@ class PidReading {
 
   const PidReading(this.spec, this.value);
 }
+
+/// Data bytes each Mode 01 PID returns, and the physical range its SAE J1979
+/// formula can produce. A decoded value outside the range means the reply was
+/// misread, so it is dropped rather than shown.
+const Map<String, int> _dataLength = {
+  '010C': 2,
+  '010D': 1,
+  '0105': 1,
+  '0104': 1,
+  '012F': 1,
+  '015E': 2,
+};
+
+const Map<String, List<double>> _range = {
+  '010C': [0, 16383.75],
+  '010D': [0, 255],
+  '0105': [-40, 215],
+  '0104': [0, 100],
+  '012F': [0, 100],
+  '015E': [0, 3276.75],
+};
+
+/// Replies that carry no reading at all.
+final RegExp _noReading = RegExp(
+  r'NO DATA|STOPPED|UNABLE TO CONNECT|CAN ERROR|BUS (INIT|BUSY|ERROR)|DATA ERROR|BUFFER FULL|^\?$',
+);
 
 /// Decodes a Mode 01 reply for [pid] (e.g. `41 0C 1A F8`) into a value.
 ///
@@ -39,45 +69,58 @@ class PidReading {
 /// - `012F` FuelLevel  = A * 100 / 255
 /// - `015E` FuelRate   = ((A * 256) + B) / 20
 ///
-/// Returns null if the reply is missing, an error, or too short.
+/// The reply must be a Mode 01 response (`41`) for the PID that was asked
+/// for, with enough data bytes. Several ECUs may answer on separate lines; the
+/// first valid one is used. Returns null for anything else: an error reply,
+/// an unsupported PID, a truncated frame, or a reply to a different PID (a
+/// late answer to an earlier command).
 PidReading? decodePid(PidSpec pid, String response) {
-  final bytes = _dataBytes(response);
-  if (bytes.isEmpty) return null;
+  final needed = _dataLength[pid.pid];
+  if (needed == null) return null;
+  final pidByte = int.parse(pid.pid.substring(2), radix: 16);
 
-  final a = bytes[0];
-  switch (pid.pid) {
-    case '010C':
-      if (bytes.length < 2) return null;
-      final b = bytes[1];
-      return PidReading(pid, ((a * 256) + b) / 4);
-    case '010D':
-      return PidReading(pid, a.toDouble());
-    case '0105':
-      return PidReading(pid, (a - 40).toDouble());
-    case '0104':
-      return PidReading(pid, a * 100 / 255);
-    case '012F':
-      return PidReading(pid, a * 100 / 255);
-    case '015E':
-      if (bytes.length < 2) return null;
-      final c = bytes[1];
-      return PidReading(pid, ((a * 256) + c) / 20);
-    default:
-      return null;
+  for (final rawLine in response.split(RegExp(r'[\r\n]+'))) {
+    final line = rawLine.trim().toUpperCase();
+    if (line.isEmpty || _noReading.hasMatch(line)) continue;
+    final bytes = _toBytes(line);
+    for (var i = 0; i + 1 < bytes.length; i++) {
+      if (bytes[i] != 0x41 || bytes[i + 1] != pidByte) continue;
+      final data = bytes.sublist(i + 2);
+      if (data.length < needed) break; // truncated: try the next ECU's line
+      final value = _formula(pid.pid, data);
+      final range = _range[pid.pid]!;
+      if (value == null || value < range[0] || value > range[1]) break;
+      return PidReading(pid, value);
+    }
   }
+  return null;
 }
 
-/// Extracts the data bytes from a Mode 01 reply, skipping the echoed command,
-/// the `41` mode byte, and the PID byte.
-List<int> _dataBytes(String response) {
-  final all = <int>[];
-  for (final token in response.split(RegExp(r'[\s\r\n]+'))) {
-    if (token.isEmpty) continue;
-    final value = int.tryParse(token, radix: 16);
-    if (value != null) all.add(value);
+double? _formula(String pid, List<int> d) {
+  switch (pid) {
+    case '010C':
+      return ((d[0] * 256) + d[1]) / 4;
+    case '010D':
+      return d[0].toDouble();
+    case '0105':
+      return (d[0] - 40).toDouble();
+    case '0104':
+    case '012F':
+      return d[0] * 100 / 255;
+    case '015E':
+      return ((d[0] * 256) + d[1]) / 20;
   }
-  final start = all.indexOf(0x41);
-  final body = start == -1 ? all : all.sublist(start + 1);
-  // body[0] is the PID byte; the actual data follows it.
-  return body.length >= 2 ? body.sublist(1) : <int>[];
+  return null;
+}
+
+/// Two-digit hex tokens only, so words such as `SEARCHING...` or a CAN frame
+/// index (`0:`) are never read as data bytes.
+List<int> _toBytes(String text) {
+  final bytes = <int>[];
+  for (final token in text.split(RegExp(r'\s+'))) {
+    if (token.length != 2) continue;
+    final value = int.tryParse(token, radix: 16);
+    if (value != null) bytes.add(value);
+  }
+  return bytes;
 }

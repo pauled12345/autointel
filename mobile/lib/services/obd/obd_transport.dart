@@ -41,3 +41,10 @@ abstract class ObdTransport {
   /// Closes the link and releases resources.
   Future<void> disconnect();
 }
+
+/// A command got no reply in time. The link may still be fine (an
+/// unsupported PID on a slow clone, for example), unlike other transport
+/// errors, which mean the link is gone.
+class ObdTimeoutException extends ObdTransportException {
+  ObdTimeoutException(super.message);
+}

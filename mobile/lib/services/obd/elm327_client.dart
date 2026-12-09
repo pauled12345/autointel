@@ -47,6 +47,10 @@ class VehicleNotRespondingException extends ObdTransportException {
 /// - Strip the echoed command: after `ATZ` the adapter echoes by default, so
 ///   the reply to `ATE0` literally comes back as `ATE0\rOK\r>`.
 /// - Enforce a timeout so a missing adapter can't hang the app.
+/// - Run one command at a time. The adapter answers strictly in order and
+///   this client has a single reply slot, so overlapping callers (a live-data
+///   poll firing while the previous one is still running) are queued rather
+///   than allowed to steal each other's replies.
 class Elm327Client {
   final ObdTransport transport;
 
@@ -67,6 +71,13 @@ class Elm327Client {
   /// Set after a timeout: the late reply to the abandoned command is still on
   /// its way, and must not be mistaken for the reply to the next command.
   bool _discardNextPrompt = false;
+
+  /// Completes when that late reply has arrived and been discarded.
+  Completer<void>? _latePrompt;
+
+  /// Completes when the previous queued command has finished.
+  Future<void> _tail = Future<void>.value();
+  bool _disposed = false;
 
   Elm327Client(
     this.transport, {
@@ -120,8 +131,30 @@ class Elm327Client {
   }
 
   /// Sends a single [command] and returns the adapter's cleaned response.
-  Future<String> sendCommand(String command, {Duration? timeout}) async {
+  ///
+  /// Calls are serialised: a command issued while another is in flight waits
+  /// for it to finish (or time out) before being written.
+  Future<String> sendCommand(String command, {Duration? timeout}) {
+    final run = _tail.then((_) => _send(command, timeout: timeout));
+    // Keep the chain alive whatever this command's outcome is.
+    _tail = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<String> _send(String command, {Duration? timeout}) async {
+    if (_disposed) throw ObdTransportException('Adapter connection closed');
     _ensureListening();
+
+    // The adapter answers strictly in order: after a timeout, its late reply
+    // to the abandoned command comes before any reply to this one. Let it
+    // drain first (bounded), so it can't be mistaken for this reply and this
+    // reply can't be thrown away in its place.
+    final late = _latePrompt;
+    if (_discardNextPrompt && late != null) {
+      await late.future.timeout(timeout ?? commandTimeout, onTimeout: () {});
+      _discardNextPrompt = false;
+      _latePrompt = null;
+    }
 
     final cmd = command.trim().toUpperCase();
     _lastCommand = cmd;
@@ -137,7 +170,8 @@ class Elm327Client {
       onTimeout: () {
         _pending = null;
         _discardNextPrompt = true;
-        throw ObdTransportException('Timeout waiting for "$cmd" response');
+        _latePrompt = Completer<void>();
+        throw ObdTimeoutException('Timeout waiting for "$cmd" response');
       },
     );
 
@@ -173,6 +207,9 @@ class Elm327Client {
     if (_discardNextPrompt) {
       // This prompt closes the reply to a command that already timed out.
       _discardNextPrompt = false;
+      final late = _latePrompt;
+      _latePrompt = null;
+      if (late != null && !late.isCompleted) late.complete();
       onLog?.call('< (discarded late reply: ${_clean(raw).replaceAll('\n', ' | ')})');
       if (_buffer.toString().contains('>')) _onData('');
       return;
@@ -208,6 +245,12 @@ class Elm327Client {
   }
 
   Future<void> dispose() async {
+    _disposed = true;
+    final pending = _pending;
+    _pending = null;
+    if (pending != null && !pending.isCompleted) {
+      pending.completeError(ObdTransportException('Adapter connection closed'));
+    }
     await _subscription?.cancel();
     _subscription = null;
   }

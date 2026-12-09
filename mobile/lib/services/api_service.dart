@@ -29,6 +29,11 @@ class ApiService {
   /// so all ApiService instances (repository, auth, screens) stay in sync.
   static String? token;
 
+  /// Called when the server rejects our token (expired, revoked by a logout
+  /// elsewhere or a password change, account deleted). The auth service
+  /// registers this to drop back to the sign-in screen.
+  static void Function()? onUnauthorized;
+
   final Dio _dio;
 
   ApiService({String baseUrl = ApiConfig.baseUrl})
@@ -46,7 +51,36 @@ class ApiService {
         if (t != null) options.headers['Authorization'] = 'Bearer $t';
         handler.next(options);
       },
+      onError: (error, handler) {
+        final path = error.requestOptions.path;
+        final sentToken = error.requestOptions.headers.containsKey('Authorization');
+        if (error.response?.statusCode == 401 && sentToken && !path.startsWith('/auth/login') &&
+            !path.startsWith('/auth/register') && !path.startsWith('/auth/logout')) {
+          onUnauthorized?.call();
+        }
+        handler.next(error);
+      },
     ));
+  }
+
+  /// Retries an idempotent request on network errors, timeouts and 502-504
+  /// (Render waking up). Only use it for calls the backend de-duplicates.
+  static Future<T> retrying<T>(Future<T> Function() call, {int attempts = 3}) async {
+    for (var attempt = 1;; attempt++) {
+      try {
+        return await call();
+      } on DioException catch (e) {
+        final status = e.response?.statusCode;
+        final transient = status == null || status == 502 || status == 503 || status == 504;
+        if (!transient || attempt >= attempts) rethrow;
+        await Future.delayed(Duration(seconds: attempt * 2));
+      }
+    }
+  }
+
+  /// Signs out everywhere: every token for this account stops working.
+  Future<void> logout() async {
+    await _dio.post('/auth/logout');
   }
 
   Future<AuthResult> register(String email, String password, {String? displayName}) async {
@@ -109,20 +143,31 @@ class ApiService {
         .toList();
   }
 
-  Future<String> startDiagnosticsSession(String vehicleId) async {
-    final response = await _dio.post(
-      '/diagnostics/sessions',
-      data: {'vehicle_id': vehicleId},
-    );
+  /// [clientId] makes a retried start return the same session.
+  Future<String> startDiagnosticsSession(String vehicleId, {String? clientId}) async {
+    final response = await retrying(() => _dio.post(
+          '/diagnostics/sessions',
+          data: {'vehicle_id': vehicleId, if (clientId != null) 'client_id': clientId},
+        ));
     return (response.data as Map<String, dynamic>)['id'] as String;
   }
 
+  /// Safe to retry: the backend returns the stored record for a code it has
+  /// already seen in this session.
   Future<FaultCode> reportFaultCode(String sessionId, String code) async {
-    final response = await _dio.post(
-      '/diagnostics/fault-codes',
-      data: {'session_id': sessionId, 'code': code},
-    );
+    final response = await retrying(() => _dio.post(
+          '/diagnostics/fault-codes',
+          data: {'session_id': sessionId, 'code': code},
+        ));
     return FaultCode.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  /// Up to 500 readings; each carries a client_id so a retry never duplicates.
+  Future<void> reportSensorReadings(String sessionId, List<Map<String, dynamic>> readings) async {
+    await _dio.post(
+      '/diagnostics/sensor-readings/batch',
+      data: {'session_id': sessionId, 'readings': readings},
+    );
   }
 
   Future<void> reportSensorReading(
