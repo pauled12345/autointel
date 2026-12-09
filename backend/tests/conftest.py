@@ -19,7 +19,7 @@ os.environ.update(
         "OPENAI_API_KEY": "test-key",
         "OPENAI_MODEL": "test-model",
         "RAG_ENABLED": "false",
-        "AUTH_DISABLED": "false",
+        "LOG_FORMAT": "text",
     }
 )
 

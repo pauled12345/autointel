@@ -18,16 +18,34 @@ def test_development_allows_the_dev_secret():
 @pytest.mark.parametrize("secret", [DEV_JWT_SECRET, "short", ""])
 def test_production_refuses_weak_jwt_secret(secret):
     with pytest.raises(ValidationError, match="JWT_SECRET"):
-        _settings(environment="production", jwt_secret=secret)
+        _settings(environment="production", jwt_secret=secret, database_url="postgresql://u@h/db")
 
 
 def test_production_accepts_a_strong_secret():
-    assert _settings(environment="production", jwt_secret=STRONG).jwt_secret == STRONG
+    settings = _settings(environment="production", jwt_secret=STRONG, database_url="postgresql://u@h/db")
+    assert settings.jwt_secret == STRONG
 
 
-def test_production_refuses_auth_bypass():
-    with pytest.raises(ValidationError, match="AUTH_DISABLED"):
-        _settings(environment="production", jwt_secret=STRONG, auth_disabled=True)
+def test_stale_env_keys_are_ignored():
+    # AUTH_DISABLED was removed; an old .env that still sets it must not crash.
+    assert _settings(auth_disabled=True).environment == "development"
+
+
+def test_unknown_environment_is_rejected():
+    with pytest.raises(ValidationError, match="ENVIRONMENT"):
+        _settings(environment="prod")
+
+
+def test_production_requires_postgres():
+    with pytest.raises(ValidationError, match="Postgres"):
+        _settings(environment="production", jwt_secret=STRONG, database_url="sqlite:///x.db")
+
+
+def test_schema_auto_create_only_in_dev():
+    assert _settings(environment="development").should_auto_create_schema
+    assert not _settings(
+        environment="production", jwt_secret=STRONG, database_url="postgresql://u@h/db"
+    ).should_auto_create_schema
 
 
 def test_cors_defaults_to_no_browser_origins():
