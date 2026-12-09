@@ -14,6 +14,7 @@ import '../services/obd/pid_parser.dart';
 import '../utils/bluetooth_permissions.dart';
 import '../utils/severity.dart';
 import 'chat_screen.dart';
+import 'paywall_screen.dart';
 
 /// Main diagnostics workflow: connect to a paired ELM327 adapter over
 /// Bluetooth Classic, read/clear DTCs, watch live PIDs, and get an AI
@@ -503,6 +504,17 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
               if (diagnosis != null) ...[
                 const SizedBox(height: 16),
                 _sourcesSection(context, diagnosis),
+              ],
+              if (diagnosis != null && diagnosis.isFree) ...[
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.auto_awesome),
+                  label: const Text('Explain this for my car (Pro)'),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    Navigator.push(this.context, MaterialPageRoute(builder: (_) => const PaywallScreen()));
+                  },
+                ),
               ],
               const SizedBox(height: 16),
               _disclaimerNote(context),

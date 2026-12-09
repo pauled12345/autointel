@@ -17,7 +17,9 @@ class ApiConfig {
   /// When not set, falls back to the local-network address used for local dev.
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.100.134:8000',
+    // 127.0.0.1 works on a phone via `adb reverse tcp:8000 tcp:8000`; release
+    // builds pass --dart-define=API_BASE_URL=https://... (see network_security_config).
+    defaultValue: 'http://127.0.0.1:8000',
   );
 }
 
@@ -32,8 +34,11 @@ class ApiService {
   ApiService({String baseUrl = ApiConfig.baseUrl})
       : _dio = Dio(BaseOptions(
           baseUrl: baseUrl,
-          connectTimeout: const Duration(seconds: 5),
-          receiveTimeout: const Duration(seconds: 15),
+          // Render's free tier sleeps after 15 min idle and takes 30-60 s to
+          // wake; an AI diagnosis can take ~10 s. Shorter limits made the
+          // first request of the day fail.
+          connectTimeout: const Duration(seconds: 30),
+          receiveTimeout: const Duration(seconds: 75),
         )) {
     _dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) {
@@ -143,7 +148,38 @@ class ApiService {
   }
 
   Future<String> chat(List<Map<String, String>> messages) async {
-    final response = await _dio.post('/chat/', data: {'messages': messages});
-    return (response.data as Map<String, dynamic>)['reply'] as String;
+    try {
+      final response = await _dio.post('/chat/', data: {'messages': messages});
+      return (response.data as Map<String, dynamic>)['reply'] as String;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 402) throw const ProRequiredException();
+      rethrow;
+    }
   }
+
+  /// Permanently deletes the signed-in account (password re-checked server-side).
+  Future<void> deleteAccount(String password) async {
+    await _dio.delete('/auth/me', data: {'password': password});
+  }
+
+  /// `{"plan": "free"|"pro", "expires_at": ..., "reason": ...}`
+  Future<Map<String, dynamic>> getPlan() async {
+    final response = await _dio.get('/billing/plan');
+    return response.data as Map<String, dynamic>;
+  }
+
+  /// Sends a Google Play purchase to the server, which verifies it with Google
+  /// before granting Pro. Returns the resulting plan.
+  Future<Map<String, dynamic>> verifyPlayPurchase(String productId, String purchaseToken) async {
+    final response = await _dio.post('/billing/play/verify', data: {
+      'product_id': productId,
+      'purchase_token': purchaseToken,
+    });
+    return response.data as Map<String, dynamic>;
+  }
+}
+
+/// The server answered 402: the feature needs AutoIntel Pro.
+class ProRequiredException implements Exception {
+  const ProRequiredException();
 }

@@ -48,6 +48,20 @@ class Settings(BaseSettings):
     # "dev-user". Useful for local development without a Firebase project.
     auth_disabled: bool = False
 
+    # --- Billing (Google Play subscriptions) -----------------------------
+    # Everyone gets Pro. For the Play closed test, so testers can use the AI
+    # features without paying. Turn off before the public launch.
+    beta_all_pro: bool = False
+    play_package_name: str = "com.autointel.mobile"
+    # Service-account JSON (inline, or a file path) with access to the Play
+    # Developer API. Empty means purchases can't be verified, so none are granted.
+    play_service_account_json: str = ""
+    play_product_ids: str = "autointel_pro_monthly"
+
+    @property
+    def play_product_id_list(self) -> list[str]:
+        return [item.strip() for item in self.play_product_ids.split(",") if item.strip()]
+
     class Config:
         env_file = ".env"
 

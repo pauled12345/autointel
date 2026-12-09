@@ -78,6 +78,8 @@ class Diagnosis(BaseModel):
     # schema so the model cannot invent a version for its own answer.
     prompt_version: SkipJsonSchema[str | None] = None
     kb_version: SkipJsonSchema[str | None] = None
+    # "free": built from the KB record only (no LLM); "pro": LLM-written.
+    tier: SkipJsonSchema[str | None] = None
 
     @field_validator("plain_explanation", "recommended_action", mode="before")
     @classmethod

@@ -1,11 +1,12 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 from database.database import get_db
 from services.auth_service import get_current_user
 from models.user import User
+from services.entitlements import is_pro
 from services.llm_service import chat_with_sources
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -44,5 +45,8 @@ class ChatResponse(BaseModel):
 
 @router.post("/", response_model=ChatResponse)
 def send_chat(payload: ChatRequest, db=Depends(get_db), user: User = Depends(get_current_user)):
+    if not is_pro(db, user):
+        # 402 lets the app show the upgrade screen instead of an error.
+        raise HTTPException(status_code=402, detail="AI chat is part of AutoIntel Pro.")
     messages = [{"role": m.role, "content": m.content} for m in payload.messages]
     return ChatResponse(**chat_with_sources(messages))

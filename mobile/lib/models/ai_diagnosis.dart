@@ -26,6 +26,9 @@ class AiDiagnosis {
   /// Set by the backend from what it retrieved, never by the model alone.
   final String confidence;
 
+  /// "free" (verified database answer, no AI) or "pro" (AI-written).
+  final String tier;
+
   const AiDiagnosis({
     required this.plainExplanation,
     this.likelyCauses = const [],
@@ -36,7 +39,10 @@ class AiDiagnosis {
     this.estimatedCost = '',
     this.sources = const [],
     this.confidence = 'low',
+    this.tier = 'pro',
   });
+
+  bool get isFree => tier == 'free';
 
   bool get isGrounded => sources.isNotEmpty;
 
@@ -74,6 +80,7 @@ class AiDiagnosis {
       estimatedCost: (json['estimated_cost'] as String?)?.trim() ?? '',
       sources: _sources(json['sources']),
       confidence: _confidence(json['confidence']),
+      tier: json['tier'] == 'free' ? 'free' : 'pro',
     );
   }
 

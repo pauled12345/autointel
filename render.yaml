@@ -23,6 +23,14 @@ services:
       # arm needs no ingestion; vector search joins once Neon is ingested.
       - key: RAG_ENABLED
         value: "true"
+      # Closed test: every tester gets Pro (AI diagnosis + chat) free.
+      # Set to "false" for the public launch so Pro requires a subscription.
+      - key: BETA_ALL_PRO
+        value: "true"
+      # Google Play Developer API service-account JSON (paste in the dashboard).
+      # Without it purchases cannot be verified, so none are granted.
+      - key: PLAY_SERVICE_ACCOUNT_JSON
+        sync: false
       # Sign JWTs with a strong secret; Render generates one.
       - key: JWT_SECRET
         generateValue: true

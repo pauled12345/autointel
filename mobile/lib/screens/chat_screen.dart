@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import 'paywall_screen.dart';
 
 /// Full-screen AI chat assistant. Users can ask the AutoIntel assistant about
 /// anything automotive — diagnostics, maintenance, fuel economy, and more.
@@ -64,6 +65,14 @@ class _ChatScreenState extends State<ChatScreen> {
       ]);
       if (mounted) {
         setState(() => _messages.add(_ChatMsg(false, reply)));
+      }
+    } on ProRequiredException {
+      if (mounted) {
+        setState(() {
+          _messages.removeLast();
+          _messages.add(const _ChatMsg(false, 'The AI mechanic is part of AutoIntel Pro.'));
+        });
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallScreen()));
       }
     } catch (_) {
       if (mounted) {

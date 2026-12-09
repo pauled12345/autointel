@@ -1,7 +1,11 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../services/api_service.dart';
+import '../services/billing_service.dart';
+import 'paywall_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -39,6 +43,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               subtitle: Text(user?.email ?? ''),
             ),
+          ),
+          const SizedBox(height: 16),
+          ListenableBuilder(
+            listenable: BillingService.instance,
+            builder: (context, _) {
+              final pro = BillingService.instance.isPro;
+              return Card(
+                child: ListTile(
+                  leading: Icon(pro ? Icons.verified : Icons.auto_awesome, color: theme.colorScheme.primary),
+                  title: Text(pro ? 'AutoIntel Pro' : 'Upgrade to Pro'),
+                  subtitle: Text(pro ? 'AI mechanic active' : 'AI explanations for your exact car'),
+                  trailing: pro ? null : const Icon(Icons.chevron_right),
+                  onTap: pro
+                      ? null
+                      : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaywallScreen())),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 16),
           Text('Notifications', style: theme.textTheme.titleMedium),
@@ -101,7 +123,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const ListTile(
                   leading: Icon(Icons.info_outline),
                   title: Text('About'),
-                  subtitle: Text('AutoIntel v0.1.0'),
+                  subtitle: Text('AutoIntel v1.0.0'),
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -109,12 +131,69 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   title: const Text('Sign out'),
                   onTap: () => context.read<AuthProvider>().signOut(),
                 ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Icon(Icons.delete_forever_outlined, color: theme.colorScheme.error),
+                  title: Text('Delete account', style: TextStyle(color: theme.colorScheme.error)),
+                  subtitle: const Text('Permanently remove your account and data'),
+                  onTap: () => _confirmDeleteAccount(context),
+                ),
               ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// Required by Google Play for apps with accounts. Asks for the password so
+  /// a borrowed, unlocked phone can't wipe the account by accident.
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final controller = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete account?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'This permanently deletes your account, vehicles, scan history and logs. '
+              'It cannot be undone. A Google Play subscription must be cancelled separately '
+              'in Google Play > Subscriptions.',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Password'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final auth = context.read<AuthProvider>();
+    try {
+      await ApiService().deleteAccount(controller.text);
+      await auth.signOut();
+      messenger.showSnackBar(const SnackBar(content: Text('Your account has been deleted.')));
+    } on DioException catch (e) {
+      final message = e.response?.statusCode == 401
+          ? 'Password is incorrect.'
+          : 'Could not delete the account right now. Please try again.';
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   void _showDisclaimer(BuildContext context) {

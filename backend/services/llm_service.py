@@ -60,9 +60,42 @@ def explain_fault_code(
     result, _chunks, is_fallback = _diagnose(
         code, raw_description, live_pids, make=make, model=model, year=year
     )
+    result["tier"] = "pro"
     if cache_key and not is_fallback:
         _cache_put(cache_key, result, code=code, make=make, model=model, year=year)
     return result
+
+
+def explain_fault_code_free(code: str) -> dict:
+    """Free-plan diagnosis: the verified KB record, no LLM call.
+
+    Costs nothing to serve, and is still cited and evidence-locked; what Pro
+    adds is the model explaining it for this driver and vehicle. Works whether
+    or not RAG_ENABLED is set, since it only reads the bundled store."""
+    code = (code or "").strip().upper()
+    from rag import dtc_store
+
+    record = dtc_store.lookup(code)
+    if not record:
+        result = _no_evidence_diagnosis(code)
+        result.prompt_version = settings.prompt_version
+        payload = result.model_dump(mode="json")
+    else:
+        facts = record.get("facts") or {}
+        diagnosis = Diagnosis(
+            plain_explanation=facts.get("description") or record.get("title") or "",
+            severity=facts.get("severity") if facts.get("severity") in _SEVERITY_RANK else "medium",
+            recommended_action=facts.get("recommended_action")
+            or "Have the vehicle inspected by a qualified technician.",
+            sources=[DiagnosisSource(id="S1", citation=record.get("citation") or "")],
+            confidence="medium",
+            prompt_version=settings.prompt_version,
+            kb_version=f"dtc:{dtc_store.version()}",
+        )
+        _apply_record_facts(diagnosis, record)
+        payload = diagnosis.model_dump(mode="json")
+    payload["tier"] = "free"
+    return payload
 
 
 def explain_with_retrieval(

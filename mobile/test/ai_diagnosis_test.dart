@@ -35,4 +35,11 @@ void main() {
     final d = AiDiagnosis.fromRaw(jsonEncode({'plain_explanation': 'x', 'confidence': 'certain'}));
     expect(d.confidence, 'low');
   });
+
+  test('free-tier answers are flagged so the app can offer Pro', () {
+    expect(AiDiagnosis.fromRaw(jsonEncode({'plain_explanation': 'x', 'tier': 'free'})).isFree, isTrue);
+    expect(AiDiagnosis.fromRaw(jsonEncode({'plain_explanation': 'x', 'tier': 'pro'})).isFree, isFalse);
+    // Answers saved before tiers existed were AI-written.
+    expect(AiDiagnosis.fromRaw(jsonEncode({'plain_explanation': 'x'})).isFree, isFalse);
+  });
 }

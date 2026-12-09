@@ -14,7 +14,8 @@ from schemas.diagnostic import (
     DiagnosticSessionCreate, DiagnosticSessionOut,
     FaultCodeCreate, FaultCodeOut, SensorReadingCreate,
 )
-from services.llm_service import explain_fault_code
+from services.entitlements import is_pro
+from services.llm_service import explain_fault_code, explain_fault_code_free
 
 router = APIRouter(prefix="/diagnostics", tags=["diagnostics"])
 
@@ -66,13 +67,17 @@ def report_fault_code(payload: FaultCodeCreate, db: Session = Depends(get_db),
     generate and cache a detailed plain-English diagnosis."""
     session = _owned_session(db, user.id, payload.session_id)
     vehicle = _owned_vehicle(db, user.id, session.vehicle_id)
-    ai_result = explain_fault_code(
-        payload.code,
-        payload.raw_description,
-        make=vehicle.make,
-        model=vehicle.model,
-        year=vehicle.year,
-    )
+    if is_pro(db, user):
+        ai_result = explain_fault_code(
+            payload.code,
+            payload.raw_description,
+            make=vehicle.make,
+            model=vehicle.model,
+            year=vehicle.year,
+        )
+    else:
+        # Free plan: verified KB answer, no LLM cost.
+        ai_result = explain_fault_code_free(payload.code)
 
     fault = FaultCode(
         session_id=payload.session_id,

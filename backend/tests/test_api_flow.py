@@ -38,6 +38,7 @@ class FakeClient:
 @pytest.fixture
 def api(monkeypatch):
     monkeypatch.setattr(settings, "rag_enabled", True)
+    monkeypatch.setattr(settings, "beta_all_pro", True)  # these tests cover the Pro (LLM) path
     monkeypatch.setattr(llm_service, "get_llm_client", lambda: FakeClient())
     FakeClient.calls = 0
     with TestClient(app) as client:  # runs the startup hook
@@ -120,3 +121,29 @@ def test_requests_without_a_token_are_rejected(api):
     assert api.get("/vehicles/").status_code == 401
     assert api.get("/vehicles/", headers={"Authorization": "Bearer forged"}).status_code == 401
     assert api.get("/health").status_code == 200
+
+
+def test_account_deletion_removes_everything(api):
+    headers = _login(api)
+    vehicle = api.post("/vehicles/", headers=headers, json={"make": "Nissan", "model": "Note", "year": 2015})
+    session_id = api.post(
+        "/diagnostics/sessions", headers=headers, json={"vehicle_id": vehicle.json()["id"]}
+    ).json()["id"]
+    api.post("/diagnostics/fault-codes", headers=headers, json={"session_id": session_id, "code": "P0420"})
+
+    wrong = api.request("DELETE", "/auth/me", headers=headers, json={"password": "nope"})
+    assert wrong.status_code == 401
+
+    deleted = api.request("DELETE", "/auth/me", headers=headers, json={"password": "correct-horse-9"})
+    assert deleted.status_code == 204
+    # The token now points at no user.
+    assert api.get("/vehicles/", headers=headers).status_code == 401
+
+    from database.database import SessionLocal
+    from models.diagnostic import DiagnosticSession, FaultCode
+    from models.vehicle import Vehicle
+
+    with SessionLocal() as db:
+        assert db.get(Vehicle, uuid.UUID(vehicle.json()["id"])) is None
+        assert db.get(DiagnosticSession, uuid.UUID(session_id)) is None
+        assert db.query(FaultCode).filter(FaultCode.session_id == uuid.UUID(session_id)).count() == 0
