@@ -13,14 +13,30 @@ class Elm327InitResult {
   /// Response to `ATSP0` (auto-detect protocol), normally `OK`.
   final String protocol;
 
+  /// Response to the first real request (`0100`), which is what makes the
+  /// adapter search for and lock onto the car's protocol.
+  final String probe;
+
+  /// Protocol the adapter settled on, from `ATDPN` (e.g. `A6` = auto, CAN
+  /// 11-bit 500 kbaud). Empty if the adapter didn't say.
+  final String protocolNumber;
+
   const Elm327InitResult({
     required this.banner,
     required this.echoOff,
     required this.protocol,
+    this.probe = '',
+    this.protocolNumber = '',
   });
 
   @override
-  String toString() => 'ATZ="$banner" ATE0="$echoOff" ATSP0="$protocol"';
+  String toString() =>
+      'ATZ="$banner" ATE0="$echoOff" ATSP0="$protocol" 0100="$probe" ATDPN="$protocolNumber"';
+}
+
+/// The adapter answered, but could not talk to the car.
+class VehicleNotRespondingException extends ObdTransportException {
+  VehicleNotRespondingException(super.message);
 }
 
 /// Speaks the ELM327 AT-command protocol over any [ObdTransport].
@@ -39,15 +55,24 @@ class Elm327Client {
 
   final Duration commandTimeout;
 
+  /// The first OBD request triggers the adapter's protocol search
+  /// (`SEARCHING...`), which takes up to ~10 s on slow K-line cars.
+  final Duration protocolSearchTimeout;
+
   StreamSubscription<String>? _subscription;
   final StringBuffer _buffer = StringBuffer();
   Completer<String>? _pending;
   String _lastCommand = '';
 
+  /// Set after a timeout: the late reply to the abandoned command is still on
+  /// its way, and must not be mistaken for the reply to the next command.
+  bool _discardNextPrompt = false;
+
   Elm327Client(
     this.transport, {
     this.onLog,
     this.commandTimeout = const Duration(seconds: 5),
+    this.protocolSearchTimeout = const Duration(seconds: 20),
   });
 
   /// Runs the ELM327 initialisation sequence: `ATZ` → `ATE0` → `ATSP0`.
@@ -62,15 +87,40 @@ class Elm327Client {
     await Future.delayed(settleAfterReset);
     final echoOff = await sendCommand('ATE0');
     final protocol = await sendCommand('ATSP0');
+
+    // ATSP0 only arms auto-detection; the search happens on the first real
+    // request. Doing it here, with a long timeout, means the first scan the
+    // user starts doesn't time out, and a dead link is reported clearly.
+    final probe = await sendCommand('0100', timeout: protocolSearchTimeout);
+    final upper = probe.toUpperCase();
+    if (upper.contains('UNABLE TO CONNECT') ||
+        upper.contains('NO DATA') ||
+        (upper.contains('BUS INIT') && upper.contains('ERROR')) ||
+        upper.contains('CAN ERROR')) {
+      throw VehicleNotRespondingException(
+        'The adapter is working but the car did not answer ($probe). '
+        'Turn the ignition to ON (or start the engine) and try again.',
+      );
+    }
+
+    var protocolNumber = '';
+    try {
+      protocolNumber = await sendCommand('ATDPN');
+    } on ObdTransportException {
+      // Informational only; some clones don't implement ATDPN.
+    }
+
     return Elm327InitResult(
       banner: banner,
       echoOff: echoOff,
       protocol: protocol,
+      probe: probe,
+      protocolNumber: protocolNumber,
     );
   }
 
   /// Sends a single [command] and returns the adapter's cleaned response.
-  Future<String> sendCommand(String command) async {
+  Future<String> sendCommand(String command, {Duration? timeout}) async {
     _ensureListening();
 
     final cmd = command.trim().toUpperCase();
@@ -83,9 +133,10 @@ class Elm327Client {
 
     final completer = _pending!;
     final response = await completer.future.timeout(
-      commandTimeout,
+      timeout ?? commandTimeout,
       onTimeout: () {
         _pending = null;
+        _discardNextPrompt = true;
         throw ObdTransportException('Timeout waiting for "$cmd" response');
       },
     );
@@ -118,6 +169,14 @@ class Elm327Client {
     _buffer
       ..clear()
       ..write(remainder);
+
+    if (_discardNextPrompt) {
+      // This prompt closes the reply to a command that already timed out.
+      _discardNextPrompt = false;
+      onLog?.call('< (discarded late reply: ${_clean(raw).replaceAll('\n', ' | ')})');
+      if (_buffer.toString().contains('>')) _onData('');
+      return;
+    }
 
     final completer = _pending;
     _pending = null;

@@ -95,7 +95,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       }
       await _obd.connect(devices.first, onLog: _append);
       _append('Connected');
-      setState(() => _status = 'Running init sequence (ATZ, ATE0, ATSP0)…');
+      setState(() => _status = 'Initialising adapter and detecting the vehicle protocol (up to 20 s)…');
       final result = await _obd.initialize();
       _append('Init complete → $result');
       _diagnostics = DiagnosticsService(_obd.client!);

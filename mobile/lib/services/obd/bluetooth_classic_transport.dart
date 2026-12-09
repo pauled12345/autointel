@@ -43,7 +43,9 @@ class BluetoothClassicTransport implements ObdTransport {
     _connection = connection;
     _subscription = connection.input!.listen((data) {
       if (!_controller.isClosed) {
-        _controller.add(ascii.decode(data));
+        // Cheap ELM327 clones emit stray bytes > 0x7F (often at power-up);
+        // a strict decode would throw and kill the stream.
+        _controller.add(ascii.decode(data, allowInvalid: true));
       }
     });
   }

@@ -96,7 +96,7 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
       }
       await _obd.connect(device, onLog: _append);
       _append('Connected to ${device.name}');
-      _setStatus('Running init sequence (ATZ, ATE0, ATSP0)…');
+      _setStatus('Initialising adapter and detecting the vehicle protocol (up to 20 s)…');
       final result = await _obd.initialize();
       _append('Init complete → $result');
       _setStatus('Initialized');
