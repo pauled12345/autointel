@@ -14,7 +14,7 @@ Updated after every step. Last update: 2026-12-14.
 | 5 | `flutterfire configure` in `mobile/` for Android | Done. Android app `1:950623591017:android:2f013eeae01cb6dc0ce0f8` (package `com.autointel.mobile`). Wrote `lib/firebase_options.dart`, `android/app/google-services.json`, `firebase.json`, and added the Google Services Gradle plugin |
 | 6 | Add debug SHA-1 and SHA-256 to the Firebase Android app | Keys below. You add them in Firebase > Project settings > Your apps > Android. `gradlew signingReport` fails until Gradle is upgraded, so the keys were read with `keytool` from `~/.android/debug.keystore` (same keystore the debug build uses) |
 | 7 | Service account JSON into `FIREBASE_CREDENTIALS_JSON` on Render | You do this in the Firebase and Render dashboards. `.gitignore` now also blocks `*service-account*.json`, `*service_account*.json`, `*serviceAccount*.json` and `*credentials*.json` |
-| 8 | `flutter analyze` and tests, fix what breaks | In progress. Android build is broken under Flutter 3.50: it needs Gradle >= 9.3.1 (project has 8.13) and AGP >= 9.1.1 (project has 8.7.3) |
+| 8 | `flutter analyze` and tests, fix what breaks | `flutter analyze`: 0 errors, 0 warnings, 32 infos (deprecations). `flutter test`: 83/83 pass. Backend `pytest`: 127/127 pass. Android Gradle upgraded for Flutter 3.50, but the **Android build is blocked**: the disk is full and the NDK is missing (see below) |
 
 Out of scope: M-Pesa and WhatsApp code are not touched.
 
@@ -28,8 +28,13 @@ Google sign-in on a device fails until these are added.
 
 ## Next
 
-Upgrade the Android Gradle setup (Gradle 9.5, AGP 9.3.1, Kotlin 2.4.20, matching Flutter 3.50's templates).
-Then run `flutter analyze` and the tests.
+1. **Free disk space on C:.** It was at 0 GB, which broke the Gradle run.
+   Removing the obsolete Gradle 8 caches brought it back to about 3 GB; about 10 GB is needed to build.
+2. **Reinstall the NDK.** `Android\Sdk\ndk\27.0.12077973` is an empty folder. Delete it, then run
+   `sdkmanager "ndk;27.0.12077973"`, or install it from Android Studio > SDK Manager > SDK Tools > NDK.
+3. **Confirm the Android build.** Run `cd mobile/android && gradlew signingReport`; the debug SHA-1 should match the one above.
+   Then `flutter build apk --debug`.
+4. **Add the SHA-1 and SHA-256** in Firebase, and put the service account JSON in Render (step 7).
 
 ## Errors and notes
 
@@ -49,4 +54,17 @@ Then run `flutter analyze` and the tests.
   3.24.x release cherry-picks, not local work, so it was safe to upgrade.
 - **Claude Code plugins:** dart-flutter, vgv-ai-flutter-plugin, firebase (one copy), frontend-design and engineering
   are all installed through claude.ai sync and loaded. Their MCP servers had failed to connect before the Dart upgrade.
+- **Android build upgrade for Flutter 3.50:**
+  - Gradle 8.13 -> 9.5.0, AGP 8.7.3 -> 9.3.1, Kotlin 2.0.21 -> 2.4.20, google-services 4.3.15 -> 4.6.0.
+  - Java/Kotlin target 1.8 -> 17; `kotlinOptions` -> `kotlin { compilerOptions }`.
+  - `buildDir` -> `layout.buildDirectory` (output still goes to `C:/autointel-build`).
+  - `XmlSlurper` -> `groovy.xml.XmlSlurper` (Gradle 9 ships Groovy 4).
+  - `android.newDsl=false` and `android.builtInKotlin=false`, as Flutter's own template sets them.
+
+  Verified as far as configuring `:app`, where it stops on the missing NDK.
+- **Analyzer infos to clean up later:**
+  - `package:flutter/material.dart` -> `package:material_ui` (deprecated in Flutter 3.47).
+  - `withOpacity` -> `withValues`.
+  - `DropdownButtonFormField.value` -> `initialValue`.
+  - FCM `getToken`/`onTokenRefresh`/`deleteToken` -> `register()`/`onRegistered`/`unregister()`.
 - **Untracked file:** `backend/.coverage` is a local test artifact and is not committed.

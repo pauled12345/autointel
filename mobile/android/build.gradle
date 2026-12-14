@@ -8,9 +8,10 @@ allprojects {
 
 // Build output lives outside OneDrive — its "Files On-Demand" dehydration
 // corrupts Flutter's intermediate assets and breaks incremental Gradle builds.
-rootProject.buildDir = "C:/autointel-build"
+def outsideOneDrive = new File("C:/autointel-build")
+rootProject.layout.buildDirectory.set(outsideOneDrive)
 subprojects {
-    project.buildDir = "${rootProject.buildDir}/${project.name}"
+    project.layout.buildDirectory.set(new File(outsideOneDrive, project.name))
 }
 subprojects {
     project.evaluationDependsOn(":app")
@@ -25,7 +26,7 @@ subprojects { sub ->
         if (sub.android.namespace == null) {
             def manifestFile = sub.file("src/main/AndroidManifest.xml")
             if (manifestFile.exists()) {
-                def pkg = new XmlSlurper().parse(manifestFile).@package.toString()
+                def pkg = new groovy.xml.XmlSlurper().parse(manifestFile).@package.toString()
                 if (pkg) sub.android.namespace = pkg
             }
         }
@@ -33,5 +34,5 @@ subprojects { sub ->
 }
 
 tasks.register("clean", Delete) {
-    delete rootProject.buildDir
+    delete rootProject.layout.buildDirectory
 }
