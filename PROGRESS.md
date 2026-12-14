@@ -30,6 +30,19 @@ Google sign-in on a device fails until these are added.
 
 1. **Free disk space on C:.** It was at 0 GB, which broke the Gradle run.
    Removing the obsolete Gradle 8 caches brought it back to about 3 GB; about 10 GB is needed to build.
+   What uses the space (measured 2026-12-14, nothing deleted):
+
+   | Folder | Size |
+   |---|---|
+   | `AppData\Roaming\BitBrowser` | 71.1 GB |
+   | `AppData\Roaming\ixBrowser` | 33.7 GB |
+   | `C:\Windows` | 26.3 GB |
+   | `AppData\Local` | 28.8 GB |
+   | `C:\hiberfil.sys` | 6.3 GB |
+   | `.android` (emulator images) | 4.4 GB |
+
+   Clearing old BitBrowser or ixBrowser profiles is the quickest fix. That is your call.
+   Running `powercfg /h off` as admin also frees the 6.3 GB hibernation file.
 2. **Reinstall the NDK.** `Android\Sdk\ndk\27.0.12077973` is an empty folder. Delete it, then run
    `sdkmanager "ndk;27.0.12077973"`, or install it from Android Studio > SDK Manager > SDK Tools > NDK.
 3. **Confirm the Android build.** Run `cd mobile/android && gradlew signingReport`; the debug SHA-1 should match the one above.

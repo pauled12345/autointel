@@ -34,3 +34,7 @@ firebase-service-account*.json
 *service_account*.json
 *serviceAccount*.json
 *credentials*.json
+
+# Python test coverage data
+.coverage
+.coverage.*
