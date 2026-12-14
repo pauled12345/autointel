@@ -20,8 +20,8 @@ Out of scope: M-Pesa and WhatsApp code are not touched.
 
 ## Next
 
-Finish the Flutter upgrade, then install `flutterfire_cli`
-(`dart pub global activate flutterfire_cli`).
+Run `firebase login` in your own terminal. Then `firebase projects:list` to find the project ID,
+and `flutterfire configure` in `mobile/` (Android only).
 
 ## Errors and notes
 
