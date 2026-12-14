@@ -9,6 +9,7 @@ import '../services/data_repository.dart';
 import '../services/diagnostics_service.dart';
 import '../services/obd_service.dart';
 import '../services/obd/adapter_picker.dart';
+import '../services/obd/live_data_poller.dart';
 import '../services/obd/obd_transport.dart';
 import '../services/obd/pid_parser.dart';
 import '../utils/bluetooth_permissions.dart';
@@ -50,7 +51,17 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   String? _sessionId;
   List<Dtc> _codes = [];
   List<PidReading> _live = [];
-  Timer? _pollTimer;
+  late final LiveDataPoller<List<PidReading>> _poller = LiveDataPoller(
+    read: () => _diagnostics!.readLiveData(),
+    onData: _onLiveData,
+    onStopped: (error) {
+      _append('Live data stopped: $error');
+      if (mounted) setState(() => _polling = false);
+    },
+  );
+
+  /// Live readings go to the server every 10 s, not on every 1 s poll.
+  final Throttle _reportThrottle = Throttle(const Duration(seconds: 10));
 
   bool _busy = false;
   bool _initialized = false;
@@ -67,7 +78,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
 
   @override
   void dispose() {
-    _pollTimer?.cancel();
+    _poller.stop();
     _obd.disconnect();
     super.dispose();
   }
@@ -244,17 +255,20 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     }
   }
 
+  /// One manual read. Skipped while live polling is on, which already reads.
   Future<void> _refreshLive() async {
     final service = _diagnostics;
-    if (service == null) return;
+    if (service == null || _poller.isRunning) return;
     try {
-      final readings = await service.readLiveData();
-      if (mounted) setState(() => _live = readings);
-      _reportSensorReadings(readings);
+      _onLiveData(await service.readLiveData());
     } catch (error) {
       _append('Live data failed: $error');
-      _stopPolling();
     }
+  }
+
+  void _onLiveData(List<PidReading> readings) {
+    if (mounted) setState(() => _live = readings);
+    if (_reportThrottle.allow()) _reportSensorReadings(readings);
   }
 
   void _reportSensorReadings(List<PidReading> readings) {
@@ -279,18 +293,18 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   }
 
   void _togglePolling(bool value) {
+    if (value && _diagnostics == null) return;
     setState(() => _polling = value);
     if (value) {
-      _refreshLive();
-      _pollTimer = Timer.periodic(const Duration(seconds: 1), (_) => _refreshLive());
+      _reportThrottle.reset();
+      _poller.start();
     } else {
       _stopPolling();
     }
   }
 
   void _stopPolling() {
-    _pollTimer?.cancel();
-    _pollTimer = null;
+    _poller.stop();
     if (mounted && _polling) setState(() => _polling = false);
   }
 

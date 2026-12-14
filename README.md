@@ -130,6 +130,7 @@ AutoIntel/
       `flutter_blue_plus` (BLE) or `flutter_bluetooth_serial` (Classic) is the right package
 - [ ] Implement real AT-command handshake + PID/DTC parsing in Flutter (`obd_service.dart`
       currently only opens a Bluetooth connection, no OBD protocol logic yet)
+- [x] Live data polls one read at a time (no overlapping commands), ELM327 commands queue, readings reach the API every 10 s instead of every second
 - [ ] Test ELM327 pairing + live read against an actual vehicle
 - [ ] Wire parsed results into `POST /diagnostics/sessions/{id}/...` endpoints
 

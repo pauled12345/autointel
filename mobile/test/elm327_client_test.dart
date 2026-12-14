@@ -78,4 +78,39 @@ void main() {
     // Without the guard, 0105 would receive the RPM reply "41 0C 1A F8".
     expect(await client.sendCommand('0105', timeout: const Duration(seconds: 1)), '41 05 7B');
   });
+
+  test('commands sent at the same time are queued, each gets its own reply', () async {
+    final adapter = FakeAdapter({
+      '010C': ('41 0C 1A F8', const Duration(milliseconds: 60)),
+      '010D': ('41 0D 32', const Duration(milliseconds: 10)),
+      '0105': ('41 05 7B', Duration.zero),
+    });
+    final client = _client(adapter);
+
+    final replies = await Future.wait([
+      client.sendCommand('010C'),
+      client.sendCommand('010D'),
+      client.sendCommand('0105'),
+    ]);
+
+    expect(replies, ['41 0C 1A F8', '41 0D 32', '41 05 7B']);
+    expect(adapter.sent, ['010C', '010D', '0105']);
+  });
+
+  test('a failed command does not block the ones queued behind it', () async {
+    final adapter = FakeAdapter({
+      // A real adapter answers in order: SLOW's late reply (at 250 ms)
+      // arrives before 010D's (sent at the 200 ms timeout, answers at 350 ms).
+      'SLOW': ('late', const Duration(milliseconds: 250)),
+      '010D': ('41 0D 32', const Duration(milliseconds: 150)),
+    });
+    final client = _client(adapter);
+
+    final slow = client.sendCommand('SLOW');
+    final next = client.sendCommand('010D');
+
+    await expectLater(slow, throwsA(isA<ObdTransportException>()));
+    // The late reply to SLOW is discarded, not handed to 010D.
+    expect(await next, '41 0D 32');
+  });
 }

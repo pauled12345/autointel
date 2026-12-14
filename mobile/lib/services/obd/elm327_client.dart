@@ -119,8 +119,21 @@ class Elm327Client {
     );
   }
 
+  /// Commands queue here: the ELM327 answers one command at a time, so a
+  /// second command sent before the `>` prompt would steal the first one's
+  /// reply (live polling, Read codes and Clear codes can all overlap).
+  Future<void> _queue = Future<void>.value();
+
   /// Sends a single [command] and returns the adapter's cleaned response.
-  Future<String> sendCommand(String command, {Duration? timeout}) async {
+  /// Calls made while another command is in flight wait their turn.
+  Future<String> sendCommand(String command, {Duration? timeout}) {
+    final result = _queue.then((_) => _send(command, timeout: timeout));
+    // Keep the queue moving after a failure; the caller still sees the error.
+    _queue = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  Future<String> _send(String command, {Duration? timeout}) async {
     _ensureListening();
 
     final cmd = command.trim().toUpperCase();
