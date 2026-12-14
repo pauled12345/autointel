@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from database.database import Base, engine
+from database.migrations import pending_migration_message
 from routes import auth, vehicles, diagnostics, maintenance, fuel, chat, billing, notifications
 import models  # noqa: F401 ensures all models are registered with Base
 from utils.config import settings
@@ -24,9 +25,14 @@ app.add_middleware(
 
 @app.on_event("startup")
 def on_startup():
-    # For local dev only — use Alembic migrations in place of this for production.
-    # Note: create_all() does not create the HNSW/GIN indexes; run
-    # rag/bootstrap.sql once against Postgres for those.
+    if not settings.should_auto_create_tables:
+        # Production: the schema comes from `alembic upgrade head` (start.sh).
+        problem = pending_migration_message(engine)
+        if problem:
+            logger.warning("Schema check: %s", problem)
+        return
+    # Local development convenience. create_all() does not create the
+    # HNSW/GIN indexes; run rag/bootstrap.sql once against Postgres for those.
     tables = Base.metadata.sorted_tables
     if not _vector_type_available():
         # kb_chunks needs the pgvector type. Without it the API must still

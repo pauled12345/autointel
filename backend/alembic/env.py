@@ -10,10 +10,14 @@ from utils.config import settings
 import models  # noqa: F401
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.database_url)
+# An explicit URL (tests, scripts) wins over the app settings. configparser
+# treats % as interpolation, and database passwords can contain it.
+if not config.get_main_option("sqlalchemy.url", "").startswith(("sqlite", "postgresql")):
+    config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Keep the app's loggers working when migrations run in-process.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 

@@ -1,6 +1,6 @@
 import os
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 
@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     rag_min_similarity: float = 0.45
 
     environment: str = "development"
+    # Create missing tables with SQLAlchemy at startup. Unset means "only in
+    # development"; everywhere else the schema comes from `alembic upgrade head`
+    # (run by start.sh before the server starts).
+    db_auto_create: bool | None = None
     # Browser origins allowed to call the API, comma-separated. The Flutter
     # app is native and ignores CORS, so the default allows no browser origin.
     cors_origins: str = ""
@@ -79,6 +83,20 @@ class Settings(BaseSettings):
         env_file = ".env"
         # Old .env files still carry JWT_SECRET from the pre-Firebase login.
         extra = "ignore"
+
+    @property
+    def should_auto_create_tables(self) -> bool:
+        if self.db_auto_create is not None:
+            return self.db_auto_create
+        return self.environment == "development"
+
+    @field_validator("database_url")
+    @classmethod
+    def _sqlalchemy_scheme(cls, value: str) -> str:
+        # Heroku/Render-style URLs use postgres://, which SQLAlchemy 2 rejects.
+        if value.startswith("postgres://"):
+            return "postgresql://" + value[len("postgres://"):]
+        return value
 
     @property
     def cors_origin_list(self) -> list[str]:

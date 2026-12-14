@@ -62,8 +62,41 @@ the APK even though the build succeeded.
   the pgvector HNSW index and the full-text GIN index, then from `backend/` run
   `python -m rag.ingest` with `GEMINI_API_KEY` set. Retrieval only activates when
   `RAG_ENABLED=true`.
-- CORS is currently `allow_origins=["*"]` — fine for the demo, tighten later.
+- CORS allows no browser origin by default (`CORS_ORIGINS`); the native app doesn't need it.
 - **Maintenance reminders**: push reminders are sent by `python -m scripts.send_reminders`
   (run from `backend/`). Run it once a day with a Render Cron Job or any other
   scheduler, using the same environment variables as the web service. Fault alerts
   need nothing extra: they are sent when a scan finds a high or critical code.
+
+## Start command and migrations
+
+Render runs `sh start.sh` from `backend/`. It applies the database migrations
+(`alembic upgrade head`) and then starts uvicorn, so a deploy with a new
+migration needs no manual step. Outside development the API no longer creates
+tables by itself; if the database is behind, the log says
+`Schema check: database is at migration ...`.
+
+A database first built by the old `create_all()` startup upgrades cleanly: every
+migration skips tables that already exist.
+
+If the service was created by hand rather than from this Blueprint, set the
+start command to `sh start.sh` and the build command to
+`pip install -r requirements.txt` in the service settings.
+
+## Docker (optional)
+
+```bash
+cd backend
+docker build -t autointel-api .
+docker run -p 8000:8000 --env-file .env autointel-api
+```
+
+## Builds that failed on 25 Nov
+
+Two Render builds of autointel-api failed on 25 Nov 2026, right after the
+commit that added the deploy config. The likely cause: `psycopg2-binary==2.9.9`
+has no ready-made package for Python 3.13, which Render uses when a service
+doesn't pin a version (the `PYTHON_VERSION` in `render.yaml` only applies to
+services created from the Blueprint). Python is now pinned in
+`backend/.python-version` and `psycopg2-binary` is 2.9.10. Check the build log
+in the Render dashboard to confirm.
