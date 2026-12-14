@@ -167,8 +167,10 @@ AutoIntel/
 - [x] Tighten CORS (now `CORS_ORIGINS`, empty by default; the native app ignores CORS)
 - [x] Refuse to start outside development without Firebase credentials or with `AUTH_DISABLED`
 - [x] Initial Alembic migration (`0001_initial_schema`) for all tables + pgvector objects
-- [ ] Switch startup from `Base.metadata.create_all()` to Alembic-only migrations
-- [ ] Dockerfile(s) for backend
+- [x] Alembic-only schema outside development: `backend/start.sh` runs `alembic upgrade head` before uvicorn, and the API logs a warning if the database is behind (`DB_AUTO_CREATE` overrides)
+- [x] `backend/Dockerfile` (Python 3.12, non-root, health check) and `.dockerignore`
+- [x] Python 3.12 pinned (`backend/.python-version`) and `psycopg2-binary` 2.9.10, which has wheels for newer Python too
+- [x] Test that the migrations build exactly the schema the models describe (`tests/test_deploy.py`)
 - [ ] Deploy to Railway or Render, connect managed Postgres
 - [ ] Environment-specific config (dev/staging/prod)
 - [ ] App icons, splash branding, store listing assets
