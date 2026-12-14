@@ -30,3 +30,7 @@ mobile/logcat.txt
 # Firebase Admin service account (server secret, never commit)
 firebase-service-account*.json
 *-firebase-adminsdk-*.json
+*service-account*.json
+*service_account*.json
+*serviceAccount*.json
+*credentials*.json
