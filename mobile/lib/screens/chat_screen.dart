@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../services/api_service.dart';
 import 'paywall_screen.dart';
@@ -19,7 +20,10 @@ class _ChatMsg {
   final bool isUser;
   final String text;
 
-  const _ChatMsg(this.isUser, this.text);
+  /// An app-side notice (error, limit), never sent back to the model.
+  final bool isNotice;
+
+  const _ChatMsg(this.isUser, this.text, {this.isNotice = false});
 }
 
 class _ChatScreenState extends State<ChatScreen> {
@@ -61,7 +65,7 @@ class _ChatScreenState extends State<ChatScreen> {
     try {
       final reply = await _api.chat([
         for (final m in _messages)
-          {'role': m.isUser ? 'user' : 'assistant', 'content': m.text},
+          if (!m.isNotice) {'role': m.isUser ? 'user' : 'assistant', 'content': m.text},
       ]);
       if (mounted) {
         setState(() => _messages.add(_ChatMsg(false, reply)));
@@ -70,16 +74,28 @@ class _ChatScreenState extends State<ChatScreen> {
       if (mounted) {
         setState(() {
           _messages.removeLast();
-          _messages.add(const _ChatMsg(false, 'The AI mechanic is part of AutoIntel Pro.'));
+          _messages.add(const _ChatMsg(false, 'The AI mechanic is part of AutoIntel Pro.', isNotice: true));
         });
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallScreen()));
       }
+    } on ChatLimitException catch (e) {
+      if (mounted) {
+        setState(() {
+          // Unsent: keep it out of the history so a retry doesn't send it twice.
+          _messages.removeLast();
+          _controller.text = trimmed;
+          _messages.add(_ChatMsg(false, e.message, isNotice: true));
+        });
+      }
     } catch (_) {
       if (mounted) {
-        setState(() => _messages.add(
-              const _ChatMsg(false,
-                  'Sorry, I could not reach the assistant. Please check your connection and try again.'),
-            ));
+        setState(() {
+          _messages.removeLast();
+          _controller.text = trimmed;
+          _messages.add(const _ChatMsg(
+              false, 'Sorry, I could not reach the assistant. Please check your connection and try again.',
+              isNotice: true));
+        });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -136,6 +152,9 @@ class _ChatScreenState extends State<ChatScreen> {
             Expanded(
               child: TextField(
                 controller: _controller,
+                maxLength: 4000,
+                maxLengthEnforcement: MaxLengthEnforcement.enforced,
+                buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
                 textInputAction: TextInputAction.send,
                 onSubmitted: _send,
                 decoration: const InputDecoration(

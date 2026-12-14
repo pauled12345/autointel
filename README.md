@@ -141,7 +141,11 @@ AutoIntel/
 - [x] `fault_codes.ai_explanation` cached per code per session (schema supports it)
 - [ ] Test full loop once Phase 3 delivers real fault codes: code in → explanation out → rendered in `diagnostics_screen.dart`
 - [x] Retry/backoff, timeouts and a circuit breaker around LLM calls (`ai/resilience.py`)
-- [x] Diagnosis cache per code + vehicle + prompt/KB/model version (fallbacks are never cached)
+- [x] Diagnosis cache per code + vehicle + description + prompt/KB/model version (fallbacks are never cached)
+- [x] AI cost controls per user: 50 chat messages and 100 AI diagnoses a day, 6 chat messages a minute
+      (`AI_CHAT_DAILY_LIMIT`, `AI_DIAGNOSIS_DAILY_LIMIT`, `AI_CHAT_PER_MINUTE`); cached answers are free;
+      over the limit, chat answers 429 and diagnoses fall back to the verified KB answer
+- [x] Chat requests capped (4,000 characters a message, 100 messages); only the last 12 messages go to the model
 
 ### Phase 5 — Maintenance & Fuel Tracking 🚧 Backend only
 - [x] `maintenance_logs` / `fuel_logs` tables + models + schemas

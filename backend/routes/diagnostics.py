@@ -14,6 +14,7 @@ from schemas.diagnostic import (
     DiagnosticSessionCreate, DiagnosticSessionOut,
     FaultCodeCreate, FaultCodeOut, SensorReadingCreate,
 )
+from services import ai_limits
 from services.entitlements import is_pro
 from services.llm_service import explain_fault_code, explain_fault_code_free
 
@@ -68,13 +69,21 @@ def report_fault_code(payload: FaultCodeCreate, db: Session = Depends(get_db),
     session = _owned_session(db, user.id, payload.session_id)
     vehicle = _owned_vehicle(db, user.id, session.vehicle_id)
     if is_pro(db, user):
-        ai_result = explain_fault_code(
-            payload.code,
-            payload.raw_description,
-            make=vehicle.make,
-            model=vehicle.model,
-            year=vehicle.year,
-        )
+        try:
+            ai_result = explain_fault_code(
+                payload.code,
+                payload.raw_description,
+                make=vehicle.make,
+                model=vehicle.model,
+                year=vehicle.year,
+                on_llm_call=lambda: ai_limits.consume(db, user.id, "diagnosis"),
+            )
+        except ai_limits.LimitExceeded as exc:
+            # Over today's allowance: still answer, from the verified KB
+            # record, and say why it's the short version.
+            ai_result = explain_fault_code_free(payload.code)
+            ai_result["limit_reached"] = True
+            ai_result["limit_message"] = exc.message
     else:
         # Free plan: verified KB answer, no LLM cost.
         ai_result = explain_fault_code_free(payload.code)

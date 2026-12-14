@@ -58,6 +58,13 @@ class Settings(BaseSettings):
     # Everyone gets Pro. For the Play closed test, so testers can use the AI
     # features without paying. Turn off before the public launch.
     beta_all_pro: bool = False
+
+    # AI cost controls, per user. Daily allowances reset at midnight UTC and
+    # count only real model calls (cached diagnoses are free). 0 = unlimited.
+    ai_chat_daily_limit: int = 50
+    ai_diagnosis_daily_limit: int = 100
+    # Burst limit for chat, so a stuck client can't burn the day in a minute.
+    ai_chat_per_minute: int = 6
     play_package_name: str = "com.autointel.mobile"
     # Service-account JSON (inline, or a file path) with access to the Play
     # Developer API. Empty means purchases can't be verified, so none are granted.

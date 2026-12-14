@@ -1,4 +1,5 @@
 import hashlib
+from typing import Callable
 import logging
 import re
 
@@ -38,9 +39,13 @@ def explain_fault_code(
     make: str | None = None,
     model: str | None = None,
     year: int | None = None,
+    on_llm_call: Callable[[], None] | None = None,
 ) -> dict:
     """Returns a diagnosis for a fault code, grounded in the knowledge base when
     retrieval is enabled.
+
+    ``on_llm_call`` runs only when the model is about to be called (not on a
+    cache hit), so a usage limit can count or refuse real calls.
 
     Degrades to a low-confidence fallback (never a 500) when the provider or the
     KB is unavailable. The returned dict matches :class:`ai.schemas.Diagnosis`
@@ -50,12 +55,15 @@ def explain_fault_code(
     section 9). A live PID snapshot makes the answer specific to that moment, so
     those requests bypass the cache."""
     code = (code or "").strip().upper()
-    cache_key = None if live_pids else _cache_key(code, make, model, year)
+    cache_key = None if live_pids else _cache_key(code, make, model, year, raw_description)
 
     if cache_key:
         cached = _cache_get(cache_key)
         if cached is not None:
             return cached
+
+    if on_llm_call is not None:
+        on_llm_call()
 
     result, _chunks, is_fallback = _diagnose(
         code, raw_description, live_pids, make=make, model=model, year=year
@@ -192,7 +200,7 @@ def chat(messages: list[dict]) -> str:
     return chat_with_sources(messages)["reply"]
 
 
-def chat_with_sources(messages: list[dict]) -> dict:
+def chat_with_sources(messages: list[dict], *, on_llm_call: Callable[[], None] | None = None) -> dict:
     """Chats with optional retrieval over the last user message.
 
     A chat reply is free text, so the service cannot verify which sources the
@@ -209,6 +217,9 @@ def chat_with_sources(messages: list[dict]) -> dict:
 
     if chunks:
         messages = _with_context(messages, chunks)
+
+    if on_llm_call is not None:
+        on_llm_call()  # may raise to refuse the call (e.g. daily limit)
 
     try:
         reply = get_llm_client().chat(
@@ -442,9 +453,18 @@ def _kb_only(record: dict, code: str, chunks: list[dict] | None = None) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def _cache_key(code: str, make: str | None, model: str | None, year: int | None) -> str:
+def _cache_key(
+    code: str,
+    make: str | None,
+    model: str | None,
+    year: int | None,
+    raw_description: str | None = None,
+) -> str:
     """Everything that changes the answer is part of the key, so a prompt bump,
-    a re-ingest, a model swap, or toggling RAG all start a fresh cache."""
+    a re-ingest, a model swap, or toggling RAG all start a fresh cache.
+
+    The description goes into the prompt and the retrieval query, so it is
+    part of the key too; whitespace and case don't change the answer."""
     llm_model = settings.gemini_model if settings.llm_provider == "gemini" else settings.openai_model
     parts = [
         code,
@@ -455,6 +475,7 @@ def _cache_key(code: str, make: str | None, model: str | None, year: int | None)
         _kb_version() or "",
         f"{settings.llm_provider}:{llm_model}",
         "rag" if settings.rag_enabled else "norag",
+        " ".join((raw_description or "").split()).lower(),
     ]
     return hashlib.sha256("|".join(parts).encode()).hexdigest()
 

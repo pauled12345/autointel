@@ -519,6 +519,13 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                 const SizedBox(height: 16),
                 _sourcesSection(context, diagnosis),
               ],
+              if (diagnosis?.limitMessage != null) ...[
+                const SizedBox(height: 16),
+                Text(
+                  '${diagnosis!.limitMessage} This is the verified database answer.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
               if (diagnosis != null && diagnosis.isFree) ...[
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
