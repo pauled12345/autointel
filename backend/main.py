@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from database.database import Base, engine
-from routes import auth, vehicles, diagnostics, maintenance, fuel, chat, billing
+from routes import auth, vehicles, diagnostics, maintenance, fuel, chat, billing, notifications
 import models  # noqa: F401 ensures all models are registered with Base
 from utils.config import settings
 
@@ -55,6 +55,7 @@ app.include_router(maintenance.router)
 app.include_router(fuel.router)
 app.include_router(chat.router)
 app.include_router(billing.router)
+app.include_router(notifications.router)
 
 
 @app.get("/health")

@@ -25,17 +25,27 @@ class NotificationsScreen extends StatelessWidget {
             ),
         ],
       ),
-      body: alerts.isEmpty
-          ? const Center(child: Text('No notifications'))
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: alerts.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, index) => _AlertTile(
-                alert: alerts[index],
-                onTap: () => provider.markRead(alerts[index].id),
+      body: RefreshIndicator(
+        onRefresh: provider.refresh,
+        child: alerts.isEmpty
+            ? ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
+                  SizedBox(height: 200),
+                  Center(child: Text('No notifications')),
+                ],
+              )
+            : ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
+                itemCount: alerts.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, index) => _AlertTile(
+                  alert: alerts[index],
+                  onTap: () => provider.markRead(alerts[index].id),
+                ),
               ),
-            ),
+      ),
     );
   }
 }

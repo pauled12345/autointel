@@ -7,6 +7,7 @@ from models.kb import KbChunk, DiagnosisCache, KbMeta
 from models.entitlement import Entitlement
 from models.auth_identity import AuthIdentity
 from models.ai_usage import AiUsage
+from models.notification import DeviceToken, Notification, NotificationSettings
 
 __all__ = [
     "User",
@@ -22,4 +23,7 @@ __all__ = [
     "Entitlement",
     "AuthIdentity",
     "AiUsage",
+    "DeviceToken",
+    "Notification",
+    "NotificationSettings",
 ]

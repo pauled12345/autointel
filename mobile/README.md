@@ -37,6 +37,18 @@ In the Firebase console:
 - Deleting the account asks for the password again (or Google), because the API
   only deletes after a sign-in from the last 5 minutes.
 
+## Push notifications
+
+The app asks for notification permission once the user has a verified account,
+then registers its Firebase Cloud Messaging token with the backend
+(`POST /notifications/devices`). The token is removed on sign-out. Pushes arrive
+for serious fault codes and for maintenance that is due; while the app is open
+they are added straight to the Notifications screen. The switches in Profile are
+saved on the server, so they apply on every device.
+
+On Android 13+ the `POST_NOTIFICATIONS` permission is requested at runtime. iOS
+also needs an APNs key uploaded in the Firebase console.
+
 ## Tests
 
 ```bash

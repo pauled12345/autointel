@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 
+import '../models/app_alert.dart';
 import '../models/fault_code.dart';
 import '../models/fuel_log.dart';
 import '../models/maintenance_log.dart';
+import '../models/notification_settings.dart';
 import '../models/vehicle.dart';
 
 /// Backend connection settings.
@@ -197,6 +199,42 @@ class ApiService {
       }
       rethrow;
     }
+  }
+
+  // ------------------------------------------------------------ notifications
+
+  Future<List<AppAlert>> getNotifications() async {
+    final response = await _dio.get('/notifications/');
+    return (response.data as List)
+        .map((e) => AppAlert.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    await _dio.post('/notifications/$id/read');
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    await _dio.post('/notifications/read-all');
+  }
+
+  /// Saves this phone's push token so the server can reach it.
+  Future<void> registerDevice(String token, {String platform = 'android'}) async {
+    await _dio.post('/notifications/devices', data: {'token': token, 'platform': platform});
+  }
+
+  Future<void> unregisterDevice(String token) async {
+    await _dio.delete('/notifications/devices/${Uri.encodeComponent(token)}');
+  }
+
+  Future<NotificationSettings> getNotificationSettings() async {
+    final response = await _dio.get('/notifications/settings');
+    return NotificationSettings.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<NotificationSettings> saveNotificationSettings(NotificationSettings settings) async {
+    final response = await _dio.put('/notifications/settings', data: settings.toJson());
+    return NotificationSettings.fromJson(response.data as Map<String, dynamic>);
   }
 
   /// Permanently deletes the signed-in account and its Firebase login. The

@@ -1,6 +1,6 @@
-/// An in-app alert — a fault, maintenance reminder, or fuel tip — surfaced on
-/// the notifications screen. Same shape a push notification would carry once
-/// FCM is wired up; delivered locally for the demo.
+/// An in-app alert (a fault, maintenance reminder, or fuel tip) shown on the
+/// notifications screen. The server keeps these and also sends them as push
+/// notifications.
 class AppAlert {
   final String id;
   final String title;
@@ -19,6 +19,16 @@ class AppAlert {
     required this.timestamp,
     this.read = false,
   });
+
+  factory AppAlert.fromJson(Map<String, dynamic> json) => AppAlert(
+        id: json['id'].toString(),
+        title: (json['title'] as String?) ?? '',
+        message: (json['body'] as String?) ?? '',
+        severity: (json['severity'] as String?) ?? 'medium',
+        kind: (json['kind'] as String?) ?? 'fault',
+        timestamp: DateTime.tryParse((json['created_at'] as String?) ?? '')?.toLocal() ?? DateTime.now(),
+        read: json['read'] == true,
+      );
 
   AppAlert copyWith({bool? read}) => AppAlert(
         id: id,

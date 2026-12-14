@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'firebase_options.dart';
 import 'models/app_user.dart';
+import 'providers/notification_provider.dart';
 import 'providers/vehicle_provider.dart';
 import 'services/billing_service.dart';
 import 'services/firebase_auth_service.dart';
+import 'services/push_service.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -22,6 +24,9 @@ Future<void> main() async {
   // Firebase restores the last session itself before the first auth event.
   final authService = FirebaseAuthService();
   final vehicleProvider = VehicleProvider();
+  final notificationProvider = NotificationProvider();
+  final pushService = PushService();
+  pushService.foregroundAlerts.listen(notificationProvider.addFromPush);
 
   // Load data only for accounts the API will accept (verified email), and
   // clear it on sign-out.
@@ -32,16 +37,24 @@ Future<void> main() async {
       loadedFor = user.id;
       vehicleProvider.load();
       BillingService.instance.refresh();
+      notificationProvider.refresh();
+      pushService.enable();
     } else if (!ready && loadedFor != null) {
       loadedFor = null;
       vehicleProvider.setVehicles([]);
+      notificationProvider.clear();
     }
   });
 
   // Purchases made while the app was closed arrive on this stream.
   BillingService.instance.start();
 
-  runApp(AutoIntelApp(authService: authService, vehicleProvider: vehicleProvider));
+  runApp(AutoIntelApp(
+    authService: authService,
+    vehicleProvider: vehicleProvider,
+    notificationProvider: notificationProvider,
+    beforeSignOut: pushService.disable,
+  ));
 }
 
 /// Shown when the build has no Firebase configuration, instead of a crash.
