@@ -1,9 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
-import '../services/api_service.dart';
 import '../services/billing_service.dart';
 import 'paywall_screen.dart';
 
@@ -133,6 +131,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const Divider(height: 1),
                 ListTile(
+                  leading: const Icon(Icons.devices_outlined),
+                  title: const Text('Sign out on all devices'),
+                  subtitle: const Text('Use this if a phone was lost or shared'),
+                  onTap: () => _confirmSignOutEverywhere(context),
+                ),
+                const Divider(height: 1),
+                ListTile(
                   leading: Icon(Icons.delete_forever_outlined, color: theme.colorScheme.error),
                   title: Text('Delete account', style: TextStyle(color: theme.colorScheme.error)),
                   subtitle: const Text('Permanently remove your account and data'),
@@ -146,9 +151,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  /// Required by Google Play for apps with accounts. Asks for the password so
-  /// a borrowed, unlocked phone can't wipe the account by accident.
+  Future<void> _confirmSignOutEverywhere(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out on all devices?'),
+        content: const Text(
+          'Every phone signed in to this account will need to sign in again within the hour.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final auth = context.read<AuthProvider>();
+    final ok = await auth.signOutEverywhere();
+    if (!ok && auth.error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(auth.error!)));
+    }
+  }
+
+  /// Required by Google Play for apps with accounts. Firebase asks the driver
+  /// to prove who they are again (password, or Google), so a borrowed,
+  /// unlocked phone can't wipe the account by accident.
   Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final auth = context.read<AuthProvider>();
+    final needsPassword = auth.user?.hasPassword ?? true;
     final controller = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
@@ -164,11 +195,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               'in Google Play > Subscriptions.',
             ),
             const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Password'),
-            ),
+            if (needsPassword)
+              TextField(
+                key: const Key('delete-password'),
+                controller: controller,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Password'),
+              )
+            else
+              const Text('You will be asked to confirm with Google.'),
           ],
         ),
         actions: [
@@ -180,19 +215,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
     );
+    final password = controller.text;
+    controller.dispose();
     if (confirmed != true || !context.mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
-    final auth = context.read<AuthProvider>();
-    try {
-      await ApiService().deleteAccount(controller.text);
-      await auth.signOut();
+    final ok = await auth.deleteAccount(password: needsPassword ? password : null);
+    if (ok) {
       messenger.showSnackBar(const SnackBar(content: Text('Your account has been deleted.')));
-    } on DioException catch (e) {
-      final message = e.response?.statusCode == 401
-          ? 'Password is incorrect.'
-          : 'Could not delete the account right now. Please try again.';
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+    } else if (auth.error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(auth.error!)));
     }
   }
 

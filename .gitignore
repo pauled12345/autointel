@@ -26,3 +26,7 @@ mobile/.flutter-plugins-dependencies
 *.keystore
 key.properties
 mobile/logcat.txt
+
+# Firebase Admin service account (server secret, never commit)
+firebase-service-account*.json
+*-firebase-adminsdk-*.json

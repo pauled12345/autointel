@@ -16,7 +16,7 @@ the pieces are, how a scan flows through them, and the rules the code relies on.
 flowchart LR
     Car["Car ECU"] -- OBD-II --> ELM["ELM327 adapter"]
     ELM -- "Bluetooth Classic (SPP)" --> App["Flutter app<br/>(Android)"]
-    App -- "HTTPS + JWT" --> API["FastAPI backend<br/>(Render)"]
+    App -- "HTTPS + Firebase ID token" --> API["FastAPI backend<br/>(Render)"]
     API --> DB[("Postgres<br/>(Neon)")]
     API --> KB["OBDex knowledge base<br/>9,533 codes, bundled"]
     API -- "Pro only" --> LLM["OpenAI<br/>gpt-4o-mini"]
@@ -48,7 +48,7 @@ Three ideas shape the whole design:
 | Billing | `in_app_purchase` (Google Play subscriptions) | Verified server-side |
 | HTTP client | Dio | 30 s connect / 75 s receive (Render cold starts) |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Pydantic 2 | |
-| Auth | Email + password, PBKDF2-SHA256 (200k iterations), JWT (HS256, 30 days) | Firebase code is legacy and unused |
+| Auth | Firebase Authentication (email/password with verification, Google) | API verifies the ID token with firebase-admin |
 | Database | PostgreSQL on Neon (SQLite locally) | pgvector for embeddings |
 | AI | OpenAI `gpt-4o-mini` (Gemini also supported) | Structured JSON output |
 | Embeddings | Gemini `gemini-embedding-001`, 768 dims | Only for vector search |
@@ -68,7 +68,8 @@ AutoIntel/
 │   ├── services/
 │   │   ├── llm_service.py   # The diagnosis pipeline: retrieve → prompt → lock → cache
 │   │   ├── entitlements.py  # Free vs Pro, Google Play purchase verification
-│   │   └── auth_service.py  # Password hashing, JWT, get_current_user
+│   │   ├── firebase_service.py # Verifies Firebase ID tokens, revokes, deletes
+│   │   └── auth_service.py  # get_current_user: token → local user row
 │   ├── ai/
 │   │   ├── llm_client.py    # OpenAI / Gemini wrapper with structured output
 │   │   ├── resilience.py    # Retries with backoff, timeouts, circuit breaker
@@ -186,8 +187,11 @@ a scripted fake adapter (`mobile/test/elm327_client_test.dart`).
 
 ### Auth and billing on the device
 
-- The JWT is held in `ApiService.token` and persisted, so a restart doesn't sign
-  the driver out; it is restored at startup only while unexpired.
+- Firebase keeps the session on the device. `ApiService` asks
+  `FirebaseAuthService` for a fresh ID token on each request and, on a 401,
+  refreshes it once and retries.
+- Email/password accounts wait on the verify-email screen until the link is
+  clicked; the API refuses unverified accounts.
 - `BillingService` buys through Google Play, sends the purchase token to the
   server, and **acknowledges the purchase only after the server has verified it**.
   If verification fails, Play redelivers the purchase on the next launch.
@@ -198,14 +202,15 @@ a scripted fake adapter (`mobile/test/elm327_client_test.dart`).
 
 ## 6. Backend API
 
-All endpoints except `/auth/register`, `/auth/login` and `/health` need
-`Authorization: Bearer <jwt>`. Every query is scoped to the signed-in user.
+All endpoints except `/health` need `Authorization: Bearer <Firebase ID token>`.
+The first request from a new account creates its local user row. Every query is
+scoped to the signed-in user.
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/auth/register` | Create an account, returns a JWT |
-| POST | `/auth/login` | Sign in, returns a JWT |
-| DELETE | `/auth/me` | Delete the account and all its data (password re-checked) |
+| GET / PATCH | `/auth/me` | The signed-in profile / change the display name |
+| POST | `/auth/sign-out-everywhere` | Revoke the account's sessions on every device |
+| DELETE | `/auth/me` | Delete the account, its data and its Firebase user (needs a sign-in from the last 5 minutes) |
 | GET / POST | `/vehicles/` | List / add vehicles |
 | GET | `/vehicles/{id}` | One vehicle |
 | POST | `/diagnostics/sessions` | Start a diagnostic session for a vehicle |

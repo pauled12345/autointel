@@ -6,6 +6,7 @@ import 'providers/notification_provider.dart';
 import 'providers/vehicle_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell_screen.dart';
+import 'screens/verify_email_screen.dart';
 import 'services/auth_service.dart';
 import 'theme/app_theme.dart';
 
@@ -31,11 +32,21 @@ class AutoIntelApp extends StatelessWidget {
         title: 'AutoIntel',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
-        home: Consumer<AuthProvider>(
-          builder: (context, auth, _) =>
-              auth.isSignedIn ? const ShellScreen() : const LoginScreen(),
-        ),
+        home: const AuthGate(),
       ),
     );
+  }
+}
+
+/// Sign in, then verify the email, then the app.
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    if (!auth.isSignedIn) return const LoginScreen();
+    if (auth.needsEmailVerification) return const VerifyEmailScreen();
+    return const ShellScreen();
   }
 }

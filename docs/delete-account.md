@@ -4,7 +4,8 @@
 
 1. Open AutoIntel and sign in.
 2. Go to **Profile**.
-3. Tap **Delete account**, enter your password, and confirm.
+3. Tap **Delete account** and confirm with your password (or Google, if you
+   signed up with Google).
 
 Your account and all its data are deleted immediately and permanently.
 
@@ -16,7 +17,7 @@ and confirm by email.
 
 ## What is deleted
 
-- Your account (email, password hash, display name)
+- Your account (email, display name) and your sign-in with our login provider, Firebase
 - Your vehicles
 - Your scan history: diagnostic sessions, fault codes, AI explanations and sensor readings
 - Your maintenance and fuel logs

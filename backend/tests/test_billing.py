@@ -25,19 +25,18 @@ class CountingClient:
 
 
 @pytest.fixture
-def api(monkeypatch):
+def api(monkeypatch, firebase):
     monkeypatch.setattr(settings, "rag_enabled", True)
     monkeypatch.setattr(settings, "beta_all_pro", False)
     monkeypatch.setattr(llm_service, "get_llm_client", lambda: CountingClient())
     CountingClient.calls = 0
     with TestClient(app) as client:
+        client.firebase = firebase
         yield client
 
 
 def _user(api) -> dict:
-    email = f"u-{uuid.uuid4().hex[:8]}@example.com"
-    token = api.post("/auth/register", json={"email": email, "password": "pw-123456"}).json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
+    return api.firebase.headers(email=f"u-{uuid.uuid4().hex[:8]}@example.com")
 
 
 def _session(api, headers) -> str:

@@ -61,7 +61,7 @@ ThemeData buildAppTheme() {
         letterSpacing: -0.3,
       ),
     ),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: AppColors.panel,
       elevation: 0,
       margin: EdgeInsets.zero,
