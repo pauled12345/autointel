@@ -15,7 +15,11 @@ class AuthProvider extends ChangeNotifier {
   String? _notice;
   bool _busy = false;
 
-  AuthProvider(this._authService) : _user = _authService.currentUser {
+  /// Runs before signing out while the account can still reach the API,
+  /// e.g. to stop push notifications to this phone. Errors are ignored.
+  final Future<void> Function()? beforeSignOut;
+
+  AuthProvider(this._authService, {this.beforeSignOut}) : _user = _authService.currentUser {
     // A restored session may already exist before this provider does, hence
     // the initial value above.
     _subscription = _authService.authStateChanges.listen((user) {
@@ -77,10 +81,13 @@ class AuthProvider extends ChangeNotifier {
 
   Future<bool> signOutEverywhere() => _run(_authService.signOutEverywhere);
 
-  Future<void> signOut() {
+  Future<void> signOut() async {
     _error = null;
     _notice = null;
-    return _authService.signOut();
+    try {
+      await beforeSignOut?.call();
+    } catch (_) {}
+    await _authService.signOut();
   }
 
   /// Runs [action]; returns true when it succeeded.

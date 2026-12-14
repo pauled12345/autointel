@@ -8,7 +8,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from database.database import get_db
+from models.ai_usage import AiUsage
 from models.entitlement import Entitlement
+from models.notification import DeviceToken, Notification, NotificationSettings
 from models.user import User
 from schemas.auth import ProfileUpdate
 from schemas.user import UserOut
@@ -35,15 +37,18 @@ def update_me(payload: ProfileUpdate, db: Session = Depends(get_db), user: User 
 
 
 @router.post("/sign-out-everywhere", status_code=status.HTTP_204_NO_CONTENT)
-def sign_out_everywhere(context: AuthContext = Depends(get_auth_context)):
+def sign_out_everywhere(db: Session = Depends(get_db), context: AuthContext = Depends(get_auth_context)):
     """Ends every session on every device (e.g. after losing a phone). Tokens
     already issued stop working within the hour; sensitive actions check
-    revocation immediately."""
+    revocation immediately. Push alerts stop at once: every phone's
+    notification token is removed."""
     try:
         firebase_service.revoke_sessions(context.identity.uid)
     except Exception:
         logger.exception("Could not revoke Firebase sessions")
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Could not sign out other devices. Please try again.")
+    db.query(DeviceToken).filter(DeviceToken.user_id == context.user.id).delete(synchronize_session=False)
+    db.commit()
 
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
@@ -56,6 +61,10 @@ def delete_account(db: Session = Depends(get_db), context: AuthContext = Depends
     entitlement = db.get(Entitlement, user.id)
     if entitlement:
         db.delete(entitlement)
+    # Tables without an ORM relationship to User; deleted explicitly so it
+    # works even where the database doesn't enforce ON DELETE CASCADE.
+    for model in (AiUsage, DeviceToken, Notification, NotificationSettings):
+        db.query(model).filter(model.user_id == user.id).delete(synchronize_session=False)
     db.delete(user)  # ORM cascades: identities, vehicles -> sessions -> codes/readings, logs
     db.commit()
     try:

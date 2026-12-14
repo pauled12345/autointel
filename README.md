@@ -153,10 +153,15 @@ AutoIntel/
 - [ ] Flutter screens for maintenance & fuel entry/history (not yet in `mobile/lib/screens/`)
 - [ ] Cost tracking / summary views
 
-### Phase 6 — Notifications ⬜ Not started
-- [ ] FCM push setup (maintenance reminders, critical fault alerts)
-- [ ] `notifications` service alongside `services/llm_service.py`
-- [ ] Notification preferences in user settings
+### Phase 6 — Notifications ✅ Done in code — needs Firebase Cloud Messaging on your project
+- [x] FCM push via `services/notification_service.py` (`firebase-admin` multicast; dead tokens are removed)
+- [x] Critical fault alerts: a high or critical fault code found in a scan sends a push
+- [x] Maintenance reminders: `python -m scripts.send_reminders` checks oil change (180 days), tire rotation (180 days) and brake pads (365 days), at most once every 14 days per item. Run it once a day (Render Cron Job or any scheduler)
+- [x] Notification settings stored on the server (`GET/PUT /notifications/settings`), switches in Profile
+- [x] Inbox: `GET /notifications`, mark one or all as read; pull to refresh in the app
+- [x] Device tokens registered on sign-in and removed on sign-out, on "sign out on all devices" and on account deletion
+- [ ] Fuel tips (switch exists, nothing is sent yet)
+- [ ] iOS: APNs key in the Firebase console (Android works once `flutterfire configure` has run)
 
 ### Phase 7 — Polish & Deployment ⬜ Not started
 - [x] Tighten CORS (now `CORS_ORIGINS`, empty by default; the native app ignores CORS)

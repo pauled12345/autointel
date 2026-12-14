@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/notification_settings.dart';
 import '../providers/auth_provider.dart';
+import '../providers/notification_provider.dart';
 import '../services/billing_service.dart';
 import 'paywall_screen.dart';
 
@@ -13,9 +15,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  bool _maintenanceReminders = true;
-  bool _criticalAlerts = true;
-  bool _fuelTips = false;
 
   @override
   Widget build(BuildContext context) {
@@ -63,32 +62,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 16),
           Text('Notifications', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
-          Card(
-            child: Column(
-              children: [
-                SwitchListTile(
-                  title: const Text('Maintenance reminders'),
-                  subtitle: const Text('Get notified before services are due'),
-                  value: _maintenanceReminders,
-                  onChanged: (v) =>
-                      setState(() => _maintenanceReminders = v),
+          Consumer<NotificationProvider>(
+            builder: (context, notifications, _) {
+              final settings = notifications.settings;
+              Future<void> save(NotificationSettings next) async {
+                final messenger = ScaffoldMessenger.of(context);
+                if (!await notifications.updateSettings(next)) {
+                  messenger.showSnackBar(
+                    const SnackBar(content: Text('Could not save. Check your connection and try again.')),
+                  );
+                }
+              }
+
+              return Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      title: const Text('Maintenance reminders'),
+                      subtitle: const Text('Get reminded when a service is due'),
+                      value: settings.maintenanceReminders,
+                      onChanged: (v) => save(settings.copyWith(maintenanceReminders: v)),
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      title: const Text('Critical fault alerts'),
+                      subtitle: const Text('Immediate alerts for serious fault codes'),
+                      value: settings.criticalAlerts,
+                      onChanged: (v) => save(settings.copyWith(criticalAlerts: v)),
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      title: const Text('Fuel economy tips'),
+                      subtitle: const Text('Suggestions to improve efficiency (coming soon)'),
+                      value: settings.fuelTips,
+                      onChanged: (v) => save(settings.copyWith(fuelTips: v)),
+                    ),
+                  ],
                 ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  title: const Text('Critical fault alerts'),
-                  subtitle: const Text('Immediate alerts for serious DTCs'),
-                  value: _criticalAlerts,
-                  onChanged: (v) => setState(() => _criticalAlerts = v),
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  title: const Text('Fuel economy tips'),
-                  subtitle: const Text('Suggestions to improve efficiency'),
-                  value: _fuelTips,
-                  onChanged: (v) => setState(() => _fuelTips = v),
-                ),
-              ],
-            ),
+              );
+            },
           ),
           const SizedBox(height: 16),
           Text('Safety & Legal', style: theme.textTheme.titleMedium),

@@ -458,7 +458,7 @@ If you change the code, keep these true:
 | Vehicle-specific data (service bulletins for Japanese imports) | None yet, so confidence tops out at `medium` |
 | Local repair prices (e.g. KES) | Not yet; OBDex costs are in EUR |
 | Chat screen shows no sources | Backend returns them; UI not built |
-| Push notifications | Not started |
+| Push notifications | Built (fault alerts, maintenance reminders); reminders need a daily scheduled run of `scripts/send_reminders.py` |
 | Token storage | `shared_preferences`; move to `flutter_secure_storage` before public launch |
 | Vehicle sync race | App briefly requests fuel/maintenance with a local id before the server id arrives (recovers, wastes one request) |
 | `backend/obd/obd_reader.py`, `services/firebase_service.py` | Legacy, unused |

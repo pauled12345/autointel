@@ -13,20 +13,25 @@ import 'theme/app_theme.dart';
 class AutoIntelApp extends StatelessWidget {
   final AuthService authService;
   final VehicleProvider vehicleProvider;
+  final NotificationProvider? notificationProvider;
+  final Future<void> Function()? beforeSignOut;
 
   const AutoIntelApp({
     super.key,
     required this.authService,
     required this.vehicleProvider,
+    this.notificationProvider,
+    this.beforeSignOut,
   });
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider(authService)),
+        ChangeNotifierProvider(create: (_) => AuthProvider(authService, beforeSignOut: beforeSignOut)),
         ChangeNotifierProvider<VehicleProvider>.value(value: vehicleProvider),
-        ChangeNotifierProvider(create: (_) => NotificationProvider()),
+        ChangeNotifierProvider<NotificationProvider>.value(
+            value: notificationProvider ?? NotificationProvider()),
       ],
       child: MaterialApp(
         title: 'AutoIntel',

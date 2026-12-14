@@ -63,3 +63,7 @@ the APK even though the build succeeded.
   `python -m rag.ingest` with `GEMINI_API_KEY` set. Retrieval only activates when
   `RAG_ENABLED=true`.
 - CORS is currently `allow_origins=["*"]` — fine for the demo, tighten later.
+- **Maintenance reminders**: push reminders are sent by `python -m scripts.send_reminders`
+  (run from `backend/`). Run it once a day with a Render Cron Job or any other
+  scheduler, using the same environment variables as the web service. Fault alerts
+  need nothing extra: they are sent when a scan finds a high or critical code.

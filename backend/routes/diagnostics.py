@@ -14,9 +14,13 @@ from schemas.diagnostic import (
     DiagnosticSessionCreate, DiagnosticSessionOut,
     FaultCodeCreate, FaultCodeOut, SensorReadingCreate,
 )
-from services import ai_limits
+from services import ai_limits, notification_service
 from services.entitlements import is_pro
 from services.llm_service import explain_fault_code, explain_fault_code_free
+
+import logging
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/diagnostics", tags=["diagnostics"])
 
@@ -99,6 +103,10 @@ def report_fault_code(payload: FaultCodeCreate, db: Session = Depends(get_db),
     db.add(fault)
     db.commit()
     db.refresh(fault)
+    try:
+        notification_service.alert_fault_code(db, user.id, vehicle, fault.code, ai_result)
+    except Exception:  # an alert must never fail the scan
+        logger.exception("Fault alert failed")
     return fault
 
 
