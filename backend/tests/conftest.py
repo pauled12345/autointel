@@ -51,3 +51,11 @@ def fresh_db():
     with SessionLocal() as db:
         db.query(DiagnosisCache).delete()
         db.commit()
+
+
+@pytest.fixture(autouse=True)
+def _reset_chat_burst():
+    from services import ai_limits
+
+    ai_limits.chat_burst.reset()
+    yield

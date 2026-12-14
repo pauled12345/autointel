@@ -29,6 +29,10 @@ class AiDiagnosis {
   /// "free" (verified database answer, no AI) or "pro" (AI-written).
   final String tier;
 
+  /// Set when a Pro driver has used today's AI diagnoses, so this is the
+  /// database answer instead; explains why.
+  final String? limitMessage;
+
   const AiDiagnosis({
     required this.plainExplanation,
     this.likelyCauses = const [],
@@ -40,9 +44,11 @@ class AiDiagnosis {
     this.sources = const [],
     this.confidence = 'low',
     this.tier = 'pro',
+    this.limitMessage,
   });
 
-  bool get isFree => tier == 'free';
+  /// The database answer because of the plan (not because of a daily limit).
+  bool get isFree => tier == 'free' && limitMessage == null;
 
   bool get isGrounded => sources.isNotEmpty;
 
@@ -81,6 +87,11 @@ class AiDiagnosis {
       sources: _sources(json['sources']),
       confidence: _confidence(json['confidence']),
       tier: json['tier'] == 'free' ? 'free' : 'pro',
+      limitMessage: json['limit_reached'] == true
+          ? ((json['limit_message'] as String?)?.trim().isNotEmpty == true
+              ? (json['limit_message'] as String).trim()
+              : "You've used today's AI diagnoses.")
+          : null,
     );
   }
 

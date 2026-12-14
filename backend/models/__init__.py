@@ -6,6 +6,7 @@ from models.fuel import FuelLog
 from models.kb import KbChunk, DiagnosisCache, KbMeta
 from models.entitlement import Entitlement
 from models.auth_identity import AuthIdentity
+from models.ai_usage import AiUsage
 
 __all__ = [
     "User",
@@ -20,4 +21,5 @@ __all__ = [
     "KbMeta",
     "Entitlement",
     "AuthIdentity",
+    "AiUsage",
 ]

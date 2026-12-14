@@ -191,6 +191,10 @@ class ApiService {
       return (response.data as Map<String, dynamic>)['reply'] as String;
     } on DioException catch (e) {
       if (e.response?.statusCode == 402) throw const ProRequiredException();
+      if (e.response?.statusCode == 429) {
+        throw ChatLimitException(describeError(e,
+            fallback: "You've reached the AI chat limit for now. Please try again later."));
+      }
       rethrow;
     }
   }
@@ -216,6 +220,17 @@ class ApiService {
     });
     return response.data as Map<String, dynamic>;
   }
+}
+
+/// The server answered 429: today's chat allowance is used up, or messages
+/// came too fast. [message] is the server's own explanation.
+class ChatLimitException implements Exception {
+  final String message;
+
+  const ChatLimitException(this.message);
+
+  @override
+  String toString() => message;
 }
 
 /// The server answered 402: the feature needs AutoIntel Pro.
