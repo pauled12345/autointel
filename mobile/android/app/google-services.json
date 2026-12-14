@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "950623591017",
+    "project_id": "autointel-ce49a",
+    "storage_bucket": "autointel-ce49a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:950623591017:android:2f013eeae01cb6dc0ce0f8",
+        "android_client_info": {
+          "package_name": "com.autointel.mobile"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "950623591017-lvmfjhcf981her3092tklbv06f6dokb4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMcd64CWfwLb3kcY9STjeO6_GWGSUDYRU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "950623591017-lvmfjhcf981her3092tklbv06f6dokb4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
