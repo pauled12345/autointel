@@ -1,7 +1,7 @@
 """The path a real car test takes, end to end through the HTTP API.
 
-register -> login -> add vehicle -> start session -> report P0171 -> read it back.
-The LLM is faked; everything else (routes, auth, DB, retrieval, evidence lock,
+Firebase sign-in -> add vehicle -> start session -> report P0171 -> read it back.
+The LLM and Firebase are faked; everything else (routes, auth, DB, retrieval, evidence lock,
 cache) is the real code.
 """
 
@@ -36,22 +36,21 @@ class FakeClient:
 
 
 @pytest.fixture
-def api(monkeypatch):
+def api(monkeypatch, firebase):
     monkeypatch.setattr(settings, "rag_enabled", True)
     monkeypatch.setattr(settings, "beta_all_pro", True)  # these tests cover the Pro (LLM) path
     monkeypatch.setattr(llm_service, "get_llm_client", lambda: FakeClient())
     FakeClient.calls = 0
     with TestClient(app) as client:  # runs the startup hook
+        client.firebase = firebase
         yield client
 
 
 def _login(api) -> dict:
-    email = f"driver-{uuid.uuid4().hex[:8]}@example.com"
-    registered = api.post("/auth/register", json={"email": email, "password": "correct-horse-9"})
-    assert registered.status_code == 201, registered.text
-    login = api.post("/auth/login", json={"email": email, "password": "correct-horse-9"})
-    assert login.status_code == 200, login.text
-    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+    headers = api.firebase.headers(email=f"driver-{uuid.uuid4().hex[:8]}@example.com")
+    me = api.get("/auth/me", headers=headers)
+    assert me.status_code == 200, me.text
+    return headers
 
 
 def test_scan_to_grounded_diagnosis(api):
@@ -124,20 +123,24 @@ def test_requests_without_a_token_are_rejected(api):
 
 
 def test_account_deletion_removes_everything(api):
-    headers = _login(api)
+    token = api.firebase.issue(email=f"driver-{uuid.uuid4().hex[:8]}@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
     vehicle = api.post("/vehicles/", headers=headers, json={"make": "Nissan", "model": "Note", "year": 2015})
     session_id = api.post(
         "/diagnostics/sessions", headers=headers, json={"vehicle_id": vehicle.json()["id"]}
     ).json()["id"]
     api.post("/diagnostics/fault-codes", headers=headers, json={"session_id": session_id, "code": "P0420"})
 
-    wrong = api.request("DELETE", "/auth/me", headers=headers, json={"password": "nope"})
-    assert wrong.status_code == 401
+    stale = api.firebase.headers(uid=api.firebase._tokens[token]["uid"], signed_in_ago=3600)
+    refused = api.delete("/auth/me", headers=stale)
+    assert refused.status_code == 401
+    assert refused.headers["X-Auth-Error"] == "reauth_required"
 
-    deleted = api.request("DELETE", "/auth/me", headers=headers, json={"password": "correct-horse-9"})
+    deleted = api.delete("/auth/me", headers=headers)
     assert deleted.status_code == 204
-    # The token now points at no user.
-    assert api.get("/vehicles/", headers=headers).status_code == 401
+    assert api.firebase.deleted == [api.firebase._tokens[token]["uid"]]  # the sign-in is gone too
+    # Nothing of the old account is reachable any more.
+    assert api.get("/vehicles/", headers=headers).json() == []
 
     from database.database import SessionLocal
     from models.diagnostic import DiagnosticSession, FaultCode

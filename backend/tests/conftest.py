@@ -30,6 +30,18 @@ import pytest  # noqa: E402
 import models  # noqa: E402,F401  registers every table on Base
 from database.database import Base, SessionLocal, engine  # noqa: E402
 from models.kb import DiagnosisCache  # noqa: E402
+from services import firebase_service  # noqa: E402
+from tests.fake_firebase import FakeFirebase  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def firebase(monkeypatch) -> FakeFirebase:
+    """Every test gets a fake Firebase; no test can reach the real one."""
+    fake = FakeFirebase()
+    monkeypatch.setattr(firebase_service, "_verify", fake.verify)
+    monkeypatch.setattr(firebase_service, "_delete_user", fake.delete_user)
+    monkeypatch.setattr(firebase_service, "_revoke", fake.revoke)
+    return fake
 
 
 @pytest.fixture(autouse=True)

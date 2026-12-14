@@ -4,49 +4,38 @@ AI-powered vehicle diagnostics app. Connects to an ELM327 OBD-II adapter over
 Bluetooth, reads fault codes and live sensor data, and explains them in plain
 English.
 
-## Quick demo (no hardware, no Firebase)
+## Setup
 
-`flutter run` works out of the box. When no Firebase project is configured,
-`main.dart` falls back to an in-memory mock auth service and seeds a demo
-vehicle, so the whole app is demoable end to end:
+Needs Flutter 3.44 or newer (`flutter upgrade`).
 
 ```bash
 cd mobile
 flutter pub get
-flutter run
+dart pub global activate flutterfire_cli
+flutterfire configure     # writes lib/firebase_options.dart for your project
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
 ```
 
-Then, in the app:
+Until `flutterfire configure` has run, `lib/firebase_options.dart` is a
+placeholder and the app shows a "Sign-in is not set up" screen.
 
-1. Tap **Use demo account** on the login screen.
-2. Tap the seeded **My Corolla** vehicle.
-3. Watch it connect to the mock adapter, run the AT init sequence
-   (`ATZ` → `ATE0` → `ATSP0`), read two stored fault codes (`P0133`, `P0301`),
-   generate AI explanations with severity ratings, and stream live sensor data
-   (RPM, speed, coolant temp, engine load).
+In the Firebase console:
 
-Use the Bluetooth icon (top-right) to see the raw AT-command log.
+1. **Authentication → Sign-in method:** turn on Email/Password and Google.
+2. **Authentication → Settings:** turn on email enumeration protection.
+3. **Project settings → Your apps → Android:** add the SHA-1 and SHA-256 of your
+   debug and release keys (`cd android && ./gradlew signingReport`), or Google
+   sign-in fails on Android.
 
-### Auth-free OBD demo
+## How sign-in works
 
-For a direct view of just the OBD + AI pipeline, skipping auth entirely:
-
-```bash
-flutter run -t lib/main_demo.dart
-```
-
-## Full app (Firebase + backend)
-
-```bash
-cd mobile
-flutter pub get
-flutterfire configure     # links the app to your Firebase project
-flutter run
-```
-
-With Firebase configured, `main.dart` uses the real `FirebaseAuthService`
-instead of the mock. Update the `baseUrl` in `lib/services/api_service.dart`
-to point at your backend (`10.0.2.2:8000` for the Android emulator).
+- `FirebaseAuthService` signs in with Firebase and hands `ApiService` a fresh ID
+  token for every request. If the API answers 401, the app refreshes the token
+  once and retries.
+- New email accounts get a verification email and wait on the verify screen;
+  the API refuses unverified accounts.
+- Deleting the account asks for the password again (or Google), because the API
+  only deletes after a sign-in from the last 5 minutes.
 
 ## Tests
 
@@ -54,6 +43,7 @@ to point at your backend (`10.0.2.2:8000` for the Android emulator).
 flutter test
 ```
 
-The suite covers the ELM327 client (init sequence, echo stripping, timeouts),
-DTC/PID decoding, the diagnostics service against the mock adapter, and the
-login + diagnostics + demo-home screens end to end.
+Use `very_good test` or `flutter test`. The suite covers the ELM327 client,
+DTC/PID decoding, AI diagnosis parsing, and sign-in: the auth provider, Firebase
+service (with `firebase_auth_mocks`), token retry in `ApiService`, and the
+sign-in and verify-email screens.

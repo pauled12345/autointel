@@ -1,62 +1,70 @@
+"""Account endpoints. Sign-up, sign-in, password reset and email verification
+all happen in the app with Firebase; the API only needs to know who is calling.
+"""
+
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from database.database import get_db
 from models.entitlement import Entitlement
 from models.user import User
-from schemas.auth import AuthResponse, LoginRequest, RegisterRequest
-from services.auth_service import create_access_token, get_current_user, hash_password, verify_password
+from schemas.auth import ProfileUpdate
+from schemas.user import UserOut
+from services import firebase_service
+from services.auth_service import AuthContext, get_auth_context, get_current_user, get_recent_auth_context
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: Session = Depends(get_db)):
-    email = payload.email.strip().lower()
-    if db.query(User).filter(User.email == email).first():
-        raise HTTPException(status_code=409, detail="An account with this email already exists")
+@router.get("/me", response_model=UserOut)
+def me(user: User = Depends(get_current_user)):
+    """The signed-in driver's profile. The first call after sign-up creates it."""
+    return user
 
-    user = User(
-        email=email,
-        password_hash=hash_password(payload.password),
-        display_name=payload.display_name,
-    )
-    db.add(user)
+
+@router.patch("/me", response_model=UserOut)
+def update_me(payload: ProfileUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    user.display_name = payload.display_name
     db.commit()
     db.refresh(user)
-    return AuthResponse(access_token=create_access_token(user), user=user)
+    return user
 
 
-class DeleteAccountRequest(BaseModel):
-    password: str
+@router.post("/sign-out-everywhere", status_code=status.HTTP_204_NO_CONTENT)
+def sign_out_everywhere(context: AuthContext = Depends(get_auth_context)):
+    """Ends every session on every device (e.g. after losing a phone). Tokens
+    already issued stop working within the hour; sensitive actions check
+    revocation immediately."""
+    try:
+        firebase_service.revoke_sessions(context.identity.uid)
+    except Exception:
+        logger.exception("Could not revoke Firebase sessions")
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Could not sign out other devices. Please try again.")
 
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
-def delete_account(
-    payload: DeleteAccountRequest,
-    db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
-):
+def delete_account(db: Session = Depends(get_db), context: AuthContext = Depends(get_recent_auth_context)):
     """Permanently deletes the account and everything linked to it (vehicles,
-    sessions, fault codes, readings, logs). Google Play requires in-app account
-    deletion. The password is re-checked so a leaked token alone can't wipe an
-    account."""
-    if not verify_password(payload.password, user.password_hash):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Password is incorrect")
+    sessions, fault codes, readings, logs) and the Firebase sign-in itself.
+    Google Play requires in-app account deletion. The driver must have signed
+    in within the last few minutes, so a leaked token alone can't wipe it."""
+    user = context.user
     entitlement = db.get(Entitlement, user.id)
     if entitlement:
         db.delete(entitlement)
-    db.delete(user)  # ORM cascades: vehicles -> sessions -> codes/readings, logs
+    db.delete(user)  # ORM cascades: identities, vehicles -> sessions -> codes/readings, logs
     db.commit()
-
-
-@router.post("/login", response_model=AuthResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
-    email = payload.email.strip().lower()
-    user = db.query(User).filter(User.email == email).first()
-    if not user or not verify_password(payload.password, user.password_hash):
+    try:
+        firebase_service.delete_firebase_user(context.identity.uid)
+    except Exception:
+        # The data is gone; only the sign-in remains. Signing in again would
+        # create a fresh empty account, and deleting again removes the login.
+        logger.exception("Deleted AutoIntel data but not the Firebase account")
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password"
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Your data was deleted, but your sign-in could not be removed. Please try again.",
         )
-    return AuthResponse(access_token=create_access_token(user), user=user)

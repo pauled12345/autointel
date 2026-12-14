@@ -1,12 +1,22 @@
+import os
+
 from pydantic import model_validator
 from pydantic_settings import BaseSettings
-
-DEV_JWT_SECRET = "dev-secret-change-me"
 
 
 class Settings(BaseSettings):
     database_url: str = "sqlite:///./autointel.db"
+    # --- Firebase Authentication -------------------------------------------
+    # Service account for the Firebase Admin SDK, used to verify the ID tokens
+    # the app sends. Either the JSON itself (FIREBASE_CREDENTIALS_JSON, how
+    # Render takes it) or a path to the file.
+    firebase_credentials_json: str = ""
     firebase_credentials_path: str = "./firebase-service-account.json"
+    # Email/password accounts must click the verification link before the API
+    # serves them. Google accounts are verified by Google.
+    firebase_require_verified_email: bool = True
+    # Account deletion needs a real sign-in within this many seconds.
+    reauth_max_age_s: int = 300
     llm_provider: str = "openai"  # "openai" or "gemini"
     openai_api_key: str = ""
     # Base or fine-tuned OpenAI model used for explanations. Point this at a
@@ -36,10 +46,6 @@ class Settings(BaseSettings):
     rag_top_k: int = 6
     rag_min_similarity: float = 0.45
 
-    # JWT signing secret for email/password auth. The default only works in
-    # development; any other ENVIRONMENT refuses to start with it (see below).
-    jwt_secret: str = DEV_JWT_SECRET
-    jwt_expire_minutes: int = 60 * 24 * 30  # 30 days
     environment: str = "development"
     # Browser origins allowed to call the API, comma-separated. The Flutter
     # app is native and ignores CORS, so the default allows no browser origin.
@@ -64,6 +70,8 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ".env"
+        # Old .env files still carry JWT_SECRET from the pre-Firebase login.
+        extra = "ignore"
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -71,16 +79,19 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _require_real_secrets_outside_dev(self):
-        # Fail secure: a known signing key lets anyone forge a login token, so
-        # crashing at startup is better than running with it.
+        # Fail secure: without a service account no token can be verified, and
+        # the auth bypass would let anyone act as one shared user. Crashing at
+        # startup is better than running like that.
         if self.environment != "development":
-            if self.jwt_secret == DEV_JWT_SECRET or len(self.jwt_secret) < 32:
-                raise ValueError(
-                    "JWT_SECRET must be set to a random value of at least 32 characters "
-                    f"when ENVIRONMENT={self.environment!r}"
-                )
             if self.auth_disabled:
                 raise ValueError("AUTH_DISABLED is only allowed when ENVIRONMENT=development")
+            if not self.firebase_credentials_json.strip() and not os.path.isfile(
+                self.firebase_credentials_path
+            ):
+                raise ValueError(
+                    "FIREBASE_CREDENTIALS_JSON (or a file at FIREBASE_CREDENTIALS_PATH) is required "
+                    f"when ENVIRONMENT={self.environment!r}"
+                )
         return self
 
 

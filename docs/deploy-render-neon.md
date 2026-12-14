@@ -24,7 +24,8 @@ has tables is safe: it skips tables that exist.
 Option A — Blueprint (recommended):
 1. Push `render.yaml` (repo root) to GitHub.
 2. Render Dashboard → **New** → **Blueprint** → pick the AutoIntel repo.
-3. When prompted, set `DATABASE_URL` to the Neon string and `OPENAI_API_KEY`.
+3. When prompted, set `DATABASE_URL` to the Neon string, `OPENAI_API_KEY`, and
+   `FIREBASE_CREDENTIALS_JSON` (paste the whole Firebase service account JSON).
 4. Deploy. The URL will be `https://autointel-api.onrender.com` (or similar).
 
 Option B — Manual web service:
@@ -33,8 +34,8 @@ Option B — Manual web service:
 3. Runtime: Python 3.12
 4. Build Command: `pip install -r requirements.txt`
 5. Start Command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-6. Env vars: `DATABASE_URL`, `OPENAI_API_KEY`, `JWT_SECRET` (any long secret),
-   `LLM_PROVIDER=openai`.
+6. Env vars: `DATABASE_URL`, `OPENAI_API_KEY`, `FIREBASE_CREDENTIALS_JSON`
+   (the whole service account JSON), `LLM_PROVIDER=openai`.
 
 ## 3. Point the app at Render
 

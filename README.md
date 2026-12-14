@@ -25,8 +25,12 @@ cp .env.example .env          # fill in DATABASE_URL, Firebase, and LLM keys
 ```
 
 You'll also need a Firebase service account JSON (Firebase Console → Project
-Settings → Service Accounts → Generate new private key) saved at the path
-referenced by `FIREBASE_CREDENTIALS_PATH` in `.env`.
+Settings → Service Accounts → Generate new private key). Locally, save it at the
+path in `FIREBASE_CREDENTIALS_PATH`; on Render, paste the whole JSON into the
+`FIREBASE_CREDENTIALS_JSON` secret. Never commit it (`.gitignore` blocks the
+usual file names). For tests and local work without Firebase, set
+`ENVIRONMENT=development` and `AUTH_DISABLED=true`; the API refuses that
+setting anywhere else.
 
 Create the database and run migrations:
 ```bash
@@ -54,30 +58,9 @@ flutterfire configure     # links the app to your Firebase project
 flutter run
 ```
 
-Update the `baseUrl` in `lib/services/api_service.dart` to point at your
-backend (use `10.0.2.2:8000` for the Android emulator, your machine's LAN IP
-for a physical device paired to the ELM327 adapter).
-
-### Demo mode (no hardware, no Firebase)
-
-The app runs out of the box even before Firebase is wired up. If
-`Firebase.initializeApp()` fails (no project configured), `main.dart` falls
-back to an in-memory mock auth service and seeds a demo vehicle, so you can
-walk the full flow — **login → home → vehicle → diagnostics** — with no
-backend and no OBD scanner:
-
-```bash
-cd mobile
-flutter run            # sign in with "Use demo account", tap the demo vehicle
-```
-
-For a direct, auth-free view of just the OBD + AI pipeline (the mock ELM327
-init sequence, fault codes, AI explanations, live sensor data), use the
-standalone demo entry point:
-
-```bash
-flutter run -t lib/main_demo.dart
-```
+Point the app at your backend with `--dart-define=API_BASE_URL=...` (see
+`mobile/README.md`). Until `flutterfire configure` has run, the app opens on a
+"Sign-in is not set up" screen instead of crashing.
 
 See `mobile/README.md` for details.
 
@@ -122,12 +105,19 @@ AutoIntel/
       sensor_readings, maintenance_logs, fuel_logs)
 - [x] Flutter app shell with provider-based state management
 
-### Phase 2 — Authentication ✅ Done
-- [x] Firebase Auth verification middleware (`services/firebase_service.py`)
-- [x] Auto-provisioning of local `users` row on first authenticated request
-- [x] Flutter auth screens: Splash, Login, Register, Forgot Password
-- [ ] Wire up `flutterfire configure` with your real Firebase project *(needs your Firebase console — can't be done from here)*
-- [ ] End-to-end auth test: register → login → `/auth/me` returns a real profile
+### Phase 2 — Authentication (Firebase) ✅ Done in code — needs your Firebase project
+- [x] API verifies Firebase ID tokens on every request (`services/firebase_service.py`),
+      with clear 401/403/503 answers and an `X-Auth-Error` header the app can read
+- [x] Email/password accounts must verify their email before the API serves them
+- [x] Google sign-in (Firebase provider flow, no extra package)
+- [x] Local `users` row created on first request; old accounts link by **verified** email only
+- [x] Password reset, resend verification, sign out on all devices (revokes tokens)
+- [x] Delete account needs a sign-in from the last 5 minutes, removes the data and the Firebase user
+- [x] App: sign in, create account, forgot password, Google, verify-email screen, token refresh + one retry on 401
+- [x] Tests: 23 new API auth tests (`backend/tests/test_auth.py`), 38 new app tests (`mobile/test/auth/`)
+- [ ] Create the Firebase project, turn on Email/Password and Google, run `flutterfire configure`
+- [ ] Add the app's SHA-1/SHA-256 fingerprints in Firebase for Google sign-in on Android
+- [ ] Put the service account JSON in Render as `FIREBASE_CREDENTIALS_JSON`
 
 ### Phase 3 — OBD-II Bluetooth Integration 🚧 In Progress — blocked
 - [x] `backend/obd/obd_reader.py` — python-obd wrapper (DTC read, live PIDs, clear codes)
@@ -165,7 +155,7 @@ AutoIntel/
 
 ### Phase 7 — Polish & Deployment ⬜ Not started
 - [x] Tighten CORS (now `CORS_ORIGINS`, empty by default; the native app ignores CORS)
-- [x] Refuse to start outside development with a default/short `JWT_SECRET`
+- [x] Refuse to start outside development without Firebase credentials or with `AUTH_DISABLED`
 - [x] Initial Alembic migration (`0001_initial_schema`) for all tables + pgvector objects
 - [ ] Switch startup from `Base.metadata.create_all()` to Alembic-only migrations
 - [ ] Dockerfile(s) for backend

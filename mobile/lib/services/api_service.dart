@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 
-import '../models/auth_result.dart';
 import '../models/fault_code.dart';
 import '../models/fuel_log.dart';
 import '../models/maintenance_log.dart';
@@ -23,47 +22,86 @@ class ApiConfig {
   );
 }
 
+/// Supplies the Firebase ID token for a request; `forceRefresh` asks
+/// Firebase for a new one (used once after the API answers 401).
+typedef TokenProvider = Future<String?> Function({bool forceRefresh});
+
 /// Thin wrapper around Dio for the AutoIntel FastAPI backend.
 class ApiService {
-  /// Shared JWT attached to every request once the user signs in. Kept static
-  /// so all ApiService instances (repository, auth, screens) stay in sync.
-  static String? token;
+  /// Where requests get their sign-in token. Set by the auth service at
+  /// startup; static so every ApiService instance stays in sync.
+  static TokenProvider? tokenProvider;
 
   final Dio _dio;
 
-  ApiService({String baseUrl = ApiConfig.baseUrl})
-      : _dio = Dio(BaseOptions(
-          baseUrl: baseUrl,
-          // Render's free tier sleeps after 15 min idle and takes 30-60 s to
-          // wake; an AI diagnosis can take ~10 s. Shorter limits made the
-          // first request of the day fail.
-          connectTimeout: const Duration(seconds: 30),
-          receiveTimeout: const Duration(seconds: 75),
-        )) {
+  ApiService({String baseUrl = ApiConfig.baseUrl, Dio? dio})
+      : _dio = dio ??
+            Dio(BaseOptions(
+              baseUrl: baseUrl,
+              // Render's free tier sleeps after 15 min idle and takes 30-60 s to
+              // wake; an AI diagnosis can take ~10 s. Shorter limits made the
+              // first request of the day fail.
+              connectTimeout: const Duration(seconds: 30),
+              receiveTimeout: const Duration(seconds: 75),
+            )) {
     _dio.interceptors.add(InterceptorsWrapper(
-      onRequest: (options, handler) {
-        final t = token;
-        if (t != null) options.headers['Authorization'] = 'Bearer $t';
+      onRequest: (options, handler) async {
+        // A retry already carries the refreshed token; keep it.
+        if (options.extra['retried'] == true) return handler.next(options);
+        final token = await tokenProvider?.call(forceRefresh: false);
+        if (token != null) options.headers['Authorization'] = 'Bearer $token';
         handler.next(options);
+      },
+      onError: (error, handler) async {
+        // Firebase tokens last an hour; if the API says ours is stale, get a
+        // fresh one and try once more before giving up.
+        final request = error.requestOptions;
+        if (error.response?.statusCode != 401 ||
+            request.extra['retried'] == true ||
+            tokenProvider == null) {
+          return handler.next(error);
+        }
+        final token = await tokenProvider!(forceRefresh: true);
+        if (token == null) return handler.next(error);
+        request.extra['retried'] = true;
+        request.headers['Authorization'] = 'Bearer $token';
+        try {
+          handler.resolve(await _dio.fetch(request));
+        } on DioException catch (retryError) {
+          handler.next(retryError);
+        }
       },
     ));
   }
 
-  Future<AuthResult> register(String email, String password, {String? displayName}) async {
-    final response = await _dio.post('/auth/register', data: {
-      'email': email,
-      'password': password,
-      if (displayName != null) 'display_name': displayName,
-    });
-    return AuthResult.fromJson(response.data as Map<String, dynamic>);
+  /// A message safe to show for an API failure: the server's own `detail`
+  /// when it sent one, otherwise a plain description of what went wrong.
+  static String describeError(DioException e, {required String fallback}) {
+    final data = e.response?.data;
+    if (data is Map && data['detail'] is String && (data['detail'] as String).trim().isNotEmpty) {
+      return (data['detail'] as String).trim();
+    }
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.sendTimeout:
+        return 'The server took too long to respond. Please try again.';
+      case DioExceptionType.connectionError:
+        return 'Cannot reach the server. Check your connection and try again.';
+      default:
+        return fallback;
+    }
   }
 
-  Future<AuthResult> login(String email, String password) async {
-    final response = await _dio.post('/auth/login', data: {
-      'email': email,
-      'password': password,
-    });
-    return AuthResult.fromJson(response.data as Map<String, dynamic>);
+  /// The signed-in driver's profile; the first call after sign-up creates it.
+  Future<Map<String, dynamic>> getMe() async {
+    final response = await _dio.get('/auth/me');
+    return response.data as Map<String, dynamic>;
+  }
+
+  /// Ends the account's sessions on every device.
+  Future<void> signOutEverywhere() async {
+    await _dio.post('/auth/sign-out-everywhere');
   }
 
   Future<List<Vehicle>> getVehicles() async {
@@ -157,9 +195,10 @@ class ApiService {
     }
   }
 
-  /// Permanently deletes the signed-in account (password re-checked server-side).
-  Future<void> deleteAccount(String password) async {
-    await _dio.delete('/auth/me', data: {'password': password});
+  /// Permanently deletes the signed-in account and its Firebase login. The
+  /// API requires a sign-in from the last few minutes.
+  Future<void> deleteAccount() async {
+    await _dio.delete('/auth/me');
   }
 
   /// `{"plan": "free"|"pro", "expires_at": ..., "reason": ...}`
