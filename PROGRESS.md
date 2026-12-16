@@ -34,9 +34,9 @@ Google sign-in on a device fails until these are added.
 
 ## Next
 
-1. **Firebase:** add the debug and release SHA-1 and SHA-256 above.
-2. **Render:** put the service account JSON into `FIREBASE_CREDENTIALS_JSON` (step 7).
-3. **Test on a phone:** install `C:\autointel-build\app\outputs\flutter-apk\app-debug.apk` and try email and Google sign-in.
+1. **Verify the test account:** click the link sent to `pauledke2023@gmail.com`, then tap "I've verified" in the app.
+2. **Install and test Google sign-in:** install a release APK with the native Google sign-in fix and try it on the phone.
+3. **Clean up later:** the analyzer infos and the built-in Kotlin migration listed below.
 
 ## Errors and notes
 
@@ -71,6 +71,15 @@ Google sign-in on a device fails until these are added.
   Reproduced locally. With a key present, the app imports fine, so the missing key is the most likely cause.
   Migration 0001 already skips existing tables, so the Neon database is not the problem.
   Confirm in Render > autointel-api > Logs.
+- **Phone test, 2026-12-16 (Samsung SM-S928B over wireless adb):**
+  - Release APK built with `API_BASE_URL=https://autointel-api-nh0a.onrender.com` installed over the old app; local data kept.
+  - Email sign-up works. The test account `pauledke2023@gmail.com` was created and Firebase sent the verification link.
+- **Google sign-in failed:** "Unable to process request due to missing initial state".
+  The cause was `signInWithProvider`, which runs Google sign-in in a browser tab that can lose its state partway through.
+  The fix is native sign-in with `google_sign_in` 7.2 (Credential Manager account picker) plus `signInWithCredential`, in `lib/services/google_id_token_source.dart`.
+  Re-authentication for account deletion uses the same flow, and every sign-out path also signs out of Google.
+  `google-services.json` was re-downloaded after the four SHA fingerprints were added, so it now has the Android OAuth clients.
+  4 new tests; 87/87 pass.
 - **Render API is live (2026-12-16):** the real URL is `https://autointel-api-nh0a.onrender.com`, not `autointel-api.onrender.com`.
   `/health` returns `{"status":"ok"}` and `/health/db` returns `{"status":"ok","db":"ok"}`.
   The Start Command is now `sh start.sh`, so migrations run on every deploy. A first attempt left `start.sh:app --host ...`, which failed with "cannot open start.sh:app".

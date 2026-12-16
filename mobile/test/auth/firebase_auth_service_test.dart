@@ -1,6 +1,7 @@
 import 'package:autointel/services/api_service.dart';
 import 'package:autointel/services/auth_service.dart';
 import 'package:autointel/services/firebase_auth_service.dart';
+import 'package:autointel/services/google_id_token_source.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,24 @@ UserInfo _provider(String providerId, String uid) => UserInfo.fromJson({
       'isAnonymous': false,
       'isEmailVerified': false,
     });
+
+/// Stands in for the phone's Google account picker.
+class _FakeGoogle implements GoogleIdTokenSource {
+  _FakeGoogle({this.token, this.error});
+
+  final String? token; // null = the user backed out
+  final AuthException? error;
+  int signOuts = 0;
+
+  @override
+  Future<String?> idToken() async {
+    if (error != null) throw error!;
+    return token;
+  }
+
+  @override
+  Future<void> signOut() async => signOuts++;
+}
 
 void main() {
   tearDown(() => ApiService.tokenProvider = null);
@@ -107,5 +126,61 @@ void main() {
       );
       expect(service.currentUser, isNotNull);
     });
+
+    test('Google sign-in uses the picked account, no browser', () async {
+      final auth = MockFirebaseAuth(
+        mockUser: MockUser(
+          uid: 'g1',
+          email: 'g@b.co',
+          providerData: [_provider('google.com', 'g1')],
+        ),
+      );
+      final google = _FakeGoogle(token: 'google-id-token');
+      final service = FirebaseAuthService(auth: auth, google: google);
+
+      await service.signInWithGoogle();
+      expect(service.currentUser?.id, 'g1');
+      expect(service.currentUser?.emailVerified, isTrue);
+
+      await service.signOut();
+      expect(service.currentUser, isNull);
+      expect(google.signOuts, 1, reason: 'next sign-in shows the picker again');
+    });
+
+    test('backing out of the Google picker is a cancel, not an error',
+        () async {
+      final auth = MockFirebaseAuth(mockUser: MockUser(uid: 'g1'));
+      final service = FirebaseAuthService(auth: auth, google: _FakeGoogle());
+      await expectLater(
+          service.signInWithGoogle(), throwsA(isA<AuthCancelled>()));
+      expect(service.currentUser, isNull);
+    });
+
+    test('a Google picker failure keeps its safe message', () async {
+      final auth = MockFirebaseAuth(mockUser: MockUser(uid: 'g1'));
+      final service = FirebaseAuthService(
+        auth: auth,
+        google: _FakeGoogle(error: const AuthException('Google sign-in failed.')),
+      );
+      await expectLater(
+        service.signInWithGoogle(),
+        throwsA(isA<AuthException>()
+            .having((e) => e.message, 'message', 'Google sign-in failed.')),
+      );
+    });
+
+    test('sign-out still works when Google sign-out fails', () async {
+      final auth = MockFirebaseAuth(
+          signedIn: true, mockUser: MockUser(uid: 'u1', email: 'a@b.co'));
+      final service =
+          FirebaseAuthService(auth: auth, google: _ThrowingSignOutGoogle());
+      await service.signOut();
+      expect(service.currentUser, isNull);
+    });
   });
+}
+
+class _ThrowingSignOutGoogle extends _FakeGoogle {
+  @override
+  Future<void> signOut() async => throw StateError('plugin missing');
 }

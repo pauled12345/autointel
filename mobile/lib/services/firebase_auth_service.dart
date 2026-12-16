@@ -6,19 +6,23 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/app_user.dart';
 import 'api_service.dart';
 import 'auth_service.dart';
+import 'google_id_token_source.dart';
 
 /// Sign-in with Firebase Authentication: email/password (with verification
 /// and reset emails) and Google. The API verifies the Firebase ID token on
 /// every request, so this class also hands [ApiService] a fresh token.
 class FirebaseAuthService implements AuthService {
-  FirebaseAuthService({FirebaseAuth? auth, ApiService? api})
+  FirebaseAuthService(
+      {FirebaseAuth? auth, ApiService? api, GoogleIdTokenSource? google})
       : _auth = auth ?? FirebaseAuth.instance,
-        _api = api ?? ApiService() {
+        _api = api ?? ApiService(),
+        _google = google ?? NativeGoogleIdTokenSource() {
     ApiService.tokenProvider = getIdToken;
   }
 
   final FirebaseAuth _auth;
   final ApiService _api;
+  final GoogleIdTokenSource _google;
 
   @override
   Stream<AppUser?> get authStateChanges =>
@@ -65,11 +69,22 @@ class FirebaseAuthService implements AuthService {
 
   @override
   Future<void> signInWithGoogle() => _guard(() async {
-        final provider = GoogleAuthProvider()
-          ..addScope('email')
-          ..setCustomParameters({'prompt': 'select_account'});
-        await _auth.signInWithProvider(provider);
+        await _auth.signInWithCredential(await _googleCredential());
       });
+
+  /// Native account picker -> Google ID token -> Firebase credential.
+  Future<AuthCredential> _googleCredential() async {
+    final idToken = await _google.idToken();
+    if (idToken == null) throw const AuthCancelled();
+    return GoogleAuthProvider.credential(idToken: idToken);
+  }
+
+  /// Best effort: a failure here must never block signing out of Firebase.
+  Future<void> _forgetGoogleAccount() async {
+    try {
+      await _google.signOut();
+    } catch (_) {}
+  }
 
   @override
   Future<void> sendPasswordReset(String email) => _guard(() async {
@@ -114,6 +129,7 @@ class FirebaseAuthService implements AuthService {
       ));
     }
     await _auth.signOut();
+    await _forgetGoogleAccount();
   }
 
   /// Firebase only lets an account be deleted after a recent real sign-in;
@@ -129,7 +145,7 @@ class FirebaseAuthService implements AuthService {
                 email: user.email ?? '', password: password),
           );
         } else {
-          await user.reauthenticateWithProvider(GoogleAuthProvider());
+          await user.reauthenticateWithCredential(await _googleCredential());
         }
         await user.getIdToken(true); // carries the new sign-in time
       });
@@ -145,10 +161,14 @@ class FirebaseAuthService implements AuthService {
       ));
     }
     await _auth.signOut();
+    await _forgetGoogleAccount();
   }
 
   @override
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    await _auth.signOut();
+    await _forgetGoogleAccount();
+  }
 
   @override
   Future<String?> getIdToken({bool forceRefresh = false}) async {

@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "950623591017-2araas5ubt8vbtar5jcph49cf4voqcic.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.autointel.mobile",
+            "certificate_hash": "cf7c5ad5a6e1aa403db0967c4811e2d707c7dfa8"
+          }
+        },
+        {
+          "client_id": "950623591017-vd8b3tae53jdsoi2l6j6h0odk4908hig.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.autointel.mobile",
+            "certificate_hash": "b29e7245db47b28712db06ec05bd6ca9cf03a111"
+          }
+        },
+        {
           "client_id": "950623591017-lvmfjhcf981her3092tklbv06f6dokb4.apps.googleusercontent.com",
           "client_type": 3
         }
