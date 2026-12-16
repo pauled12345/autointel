@@ -12,9 +12,9 @@ Updated after every step. Last update: 2026-12-14.
 | 3 | Install `firebase-tools`, `flutterfire_cli`, `very_good_cli`, `jq` | Done: firebase-tools 15.32.0, flutterfire_cli 1.5.0, very_good_cli 1.8.0, jq (winget). `%LOCALAPPDATA%\Pub\Cache\bin` added to user PATH (open a new terminal) |
 | 4 | `firebase login` | Done. The first attempt didn't save; `firebase login --reauth` worked. Project: AutoIntel, ID `autointel-ce49a` (number 950623591017) |
 | 5 | `flutterfire configure` in `mobile/` for Android | Done. Android app `1:950623591017:android:2f013eeae01cb6dc0ce0f8` (package `com.autointel.mobile`). Wrote `lib/firebase_options.dart`, `android/app/google-services.json`, `firebase.json`, and added the Google Services Gradle plugin |
-| 6 | Add debug SHA-1 and SHA-256 to the Firebase Android app | Keys below. You add them in Firebase > Project settings > Your apps > Android. `gradlew signingReport` fails until Gradle is upgraded, so the keys were read with `keytool` from `~/.android/debug.keystore` (same keystore the debug build uses) |
+| 6 | Add debug SHA-1 and SHA-256 to the Firebase Android app | Keys below, confirmed by `gradlew signingReport`. You add them in Firebase > Project settings > Your apps > Android. The release key's SHAs are listed too |
 | 7 | Service account JSON into `FIREBASE_CREDENTIALS_JSON` on Render | You do this in the Firebase and Render dashboards. `.gitignore` now also blocks `*service-account*.json`, `*service_account*.json`, `*serviceAccount*.json` and `*credentials*.json` |
-| 8 | `flutter analyze` and tests, fix what breaks | `flutter analyze`: 0 errors, 0 warnings, 32 infos (deprecations). `flutter test`: 83/83 pass. Backend `pytest`: 127/127 pass. Android Gradle upgraded for Flutter 3.50, but the **Android build is blocked**: the disk is full and the NDK is missing (see below) |
+| 8 | `flutter analyze` and tests, fix what breaks | Done. `flutter analyze`: 0 errors, 0 warnings, 32 infos. `flutter test`: 83/83. Backend `pytest`: 127/127. Android debug APK builds on Gradle 9.5 / AGP 9.3.1 (2026-12-16) |
 
 Out of scope: M-Pesa and WhatsApp code are not touched.
 
@@ -23,31 +23,20 @@ Out of scope: M-Pesa and WhatsApp code are not touched.
 - SHA-1: `B2:9E:72:45:DB:47:B2:87:12:DB:06:EC:05:BD:6C:A9:CF:03:A1:11`
 - SHA-256: `62:E0:97:1A:3A:1E:5C:00:0F:AE:3D:D3:BC:09:14:CC:7E:42:4F:7F:69:E3:FB:09:7F:A2:10:71:E0:F3:CC:A7`
 
-These come from this PC's debug keystore. Another PC, and the release/Play upload key, will need their own entries.
+Release / Play upload key (`mobile/android/app/autointel-release.jks`, git-ignored):
+
+- SHA-1: `CF:7C:5A:D5:A6:E1:AA:40:3D:B0:96:7C:48:11:E2:D7:07:C7:DF:A8`
+- SHA-256: `EE:EF:70:69:3E:FF:37:E7:68:1E:17:A9:86:6D:D9:C9:4B:89:A1:C8:F4:1F:F5:C2:8F:8F:2F:93:3C:44:95:0E`
+
+Add both pairs. Once the app is on Google Play, also add Play's app signing key: Play Console > Setup > App signing.
+The debug key is specific to this PC.
 Google sign-in on a device fails until these are added.
 
 ## Next
 
-1. **Free disk space on C:.** It was at 0 GB, which broke the Gradle run.
-   Removing the obsolete Gradle 8 caches brought it back to about 3 GB; about 10 GB is needed to build.
-   What uses the space (measured 2026-12-14, nothing deleted):
-
-   | Folder | Size |
-   |---|---|
-   | `AppData\Roaming\BitBrowser` | 71.1 GB |
-   | `AppData\Roaming\ixBrowser` | 33.7 GB |
-   | `C:\Windows` | 26.3 GB |
-   | `AppData\Local` | 28.8 GB |
-   | `C:\hiberfil.sys` | 6.3 GB |
-   | `.android` (emulator images) | 4.4 GB |
-
-   Clearing old BitBrowser or ixBrowser profiles is the quickest fix. That is your call.
-   Running `powercfg /h off` as admin also frees the 6.3 GB hibernation file.
-2. **Reinstall the NDK.** `Android\Sdk\ndk\27.0.12077973` is an empty folder. Delete it, then run
-   `sdkmanager "ndk;27.0.12077973"`, or install it from Android Studio > SDK Manager > SDK Tools > NDK.
-3. **Confirm the Android build.** Run `cd mobile/android && gradlew signingReport`; the debug SHA-1 should match the one above.
-   Then `flutter build apk --debug`.
-4. **Add the SHA-1 and SHA-256** in Firebase, and put the service account JSON in Render (step 7).
+1. **Firebase:** add the debug and release SHA-1 and SHA-256 above.
+2. **Render:** put the service account JSON into `FIREBASE_CREDENTIALS_JSON` (step 7).
+3. **Test on a phone:** install `C:\autointel-build\app\outputs\flutter-apk\app-debug.apk` and try email and Google sign-in.
 
 ## Errors and notes
 
@@ -75,6 +64,15 @@ Google sign-in on a device fails until these are added.
   - `android.newDsl=false` and `android.builtInKotlin=false`, as Flutter's own template sets them.
 
   Verified as far as configuring `:app`, where it stops on the missing NDK.
+- **Disk full, resolved 2026-12-16:**
+  - Deleted 842 BitBrowser profiles unused for 180+ days (60.9 GB). The 28 profiles used more recently were kept.
+  - The NDK 27.0.12077973 folder held only a failed-install marker. Reinstalled it from Google's zip (`sdkmanager` stalled at 0 bytes).
+  - About 60 GB is now free.
+- **`flutter build apk` reports "failed to produce an .apk file":** this is expected. Gradle builds the APK into `C:\autointel-build\app\outputs\flutter-apk\`
+  because of the redirect in `android/build.gradle`, and the Flutter tool only looks in `mobile\build`. Take the APK from `C:\autointel-build`.
+  For `flutter run`, use `adb install` on that file.
+- **Future Kotlin break:** Flutter warns that the app (`kotlin-android`) and `shared_preferences_android` still apply the Kotlin Gradle Plugin.
+  A future Flutter version will need a migration to built-in Kotlin. It works today.
 - **Analyzer infos to clean up later:**
   - `package:flutter/material.dart` -> `package:material_ui` (deprecated in Flutter 3.47).
   - `withOpacity` -> `withValues`.
