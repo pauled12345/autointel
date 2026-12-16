@@ -64,6 +64,13 @@ Google sign-in on a device fails until these are added.
   - `android.newDsl=false` and `android.builtInKotlin=false`, as Flutter's own template sets them.
 
   Verified as far as configuring `:app`, where it stops on the missing NDK.
+- **Render health check, 2026-12-16:** `https://autointel-api.onrender.com/health` and `/health/db` time out after 60-150 s.
+  The connection reaches Render, but the app never replies.
+  With `ENVIRONMENT=production` the API refuses to start unless `FIREBASE_CREDENTIALS_JSON` is set:
+  `ValidationError: FIREBASE_CREDENTIALS_JSON ... is required`.
+  Reproduced locally. With a key present, the app imports fine, so the missing key is the most likely cause.
+  Migration 0001 already skips existing tables, so the Neon database is not the problem.
+  Confirm in Render > autointel-api > Logs.
 - **Disk full, resolved 2026-12-16:**
   - Deleted 842 BitBrowser profiles unused for 180+ days (60.9 GB). The 28 profiles used more recently were kept.
   - The NDK 27.0.12077973 folder held only a failed-install marker. Reinstalled it from Google's zip (`sdkmanager` stalled at 0 bytes).
