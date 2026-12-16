@@ -74,6 +74,17 @@ Google sign-in on a device fails until these are added.
 - **Phone test, 2026-12-16 (Samsung SM-S928B over wireless adb):**
   - Release APK built with `API_BASE_URL=https://autointel-api-nh0a.onrender.com` installed over the old app; local data kept.
   - Email sign-up works. The test account `pauledke2023@gmail.com` was created and Firebase sent the verification link.
+- **Live API end-to-end test, 2026-12-16** (test account `pauledke2023@gmail.com`, Firebase email sign-in): 20/20 pass.
+  - Auth: requests without a token get 401.
+  - Profile, plan and usage all return 200.
+  - Vehicles: add, list and get work.
+  - Service log and fuel log: add and list work.
+  - Diagnostics: start a session; diagnose P0171 (severity medium, explanation returned); invalid code "ZZZ" rejected with 422; list codes; send a sensor reading; end the session.
+  - Notifications: settings and inbox load.
+  - Chat on the free plan returns 402 (upgrade screen).
+  - Side effect: a vehicle named "Claude test car" (2012 Fielder) with one service and one fuel log was added to the test account.
+- **Pro for the test account:** the plan is `free` (`BETA_ALL_PRO` is not set on this Render service).
+  Granting Pro to this one account needs a row in Neon's `entitlements` table (`source = 'manual'`); the SQL is in the chat.
 - **Google sign-in failed:** "Unable to process request due to missing initial state".
   The cause was `signInWithProvider`, which runs Google sign-in in a browser tab that can lose its state partway through.
   The fix is native sign-in with `google_sign_in` 7.2 (Credential Manager account picker) plus `signInWithCredential`, in `lib/services/google_id_token_source.dart`.
