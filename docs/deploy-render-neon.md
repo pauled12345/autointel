@@ -26,7 +26,7 @@ Option A — Blueprint (recommended):
 2. Render Dashboard → **New** → **Blueprint** → pick the AutoIntel repo.
 3. When prompted, set `DATABASE_URL` to the Neon string, `OPENAI_API_KEY`, and
    `FIREBASE_CREDENTIALS_JSON` (paste the whole Firebase service account JSON).
-4. Deploy. The URL will be `https://autointel-api.onrender.com` (or similar).
+4. Deploy. The URL will be like `https://autointel-api-xxxx.onrender.com`; ours is `https://autointel-api-nh0a.onrender.com`.
 
 Option B — Manual web service:
 1. Render Dashboard → **New** → **Web Service** → connect the repo.
@@ -43,7 +43,7 @@ Build with the URL passed as a build flag (no hard-coded IP):
 
 ```powershell
 cd C:\Users\paul\OneDrive\Desktop\AutoIntel\mobile
-flutter build apk --dart-define=API_BASE_URL=https://autointel-api.onrender.com
+flutter build apk --dart-define=API_BASE_URL=https://autointel-api-nh0a.onrender.com
 adb install -r C:\autointel-build\app\outputs\flutter-apk\app-release.apk
 ```
 

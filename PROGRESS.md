@@ -13,7 +13,7 @@ Updated after every step. Last update: 2026-12-14.
 | 4 | `firebase login` | Done. The first attempt didn't save; `firebase login --reauth` worked. Project: AutoIntel, ID `autointel-ce49a` (number 950623591017) |
 | 5 | `flutterfire configure` in `mobile/` for Android | Done. Android app `1:950623591017:android:2f013eeae01cb6dc0ce0f8` (package `com.autointel.mobile`). Wrote `lib/firebase_options.dart`, `android/app/google-services.json`, `firebase.json`, and added the Google Services Gradle plugin |
 | 6 | Add debug SHA-1 and SHA-256 to the Firebase Android app | Keys below, confirmed by `gradlew signingReport`. You add them in Firebase > Project settings > Your apps > Android. The release key's SHAs are listed too |
-| 7 | Service account JSON into `FIREBASE_CREDENTIALS_JSON` on Render | You do this in the Firebase and Render dashboards. `.gitignore` now also blocks `*service-account*.json`, `*service_account*.json`, `*serviceAccount*.json` and `*credentials*.json` |
+| 7 | Service account JSON into `FIREBASE_CREDENTIALS_JSON` on Render | Done 2026-12-16; the API is live. You did this in the Firebase and Render dashboards. `.gitignore` now also blocks `*service-account*.json`, `*service_account*.json`, `*serviceAccount*.json` and `*credentials*.json` |
 | 8 | `flutter analyze` and tests, fix what breaks | Done. `flutter analyze`: 0 errors, 0 warnings, 32 infos. `flutter test`: 83/83. Backend `pytest`: 127/127. Android debug APK builds on Gradle 9.5 / AGP 9.3.1 (2026-12-16) |
 
 Out of scope: M-Pesa and WhatsApp code are not touched.
@@ -71,7 +71,11 @@ Google sign-in on a device fails until these are added.
   Reproduced locally. With a key present, the app imports fine, so the missing key is the most likely cause.
   Migration 0001 already skips existing tables, so the Neon database is not the problem.
   Confirm in Render > autointel-api > Logs.
-- **Render start command is wrong:** the deploy log shows `Running 'uvicorn main:app --host 0.0.0.0 --port $PORT'`.
+- **Render API is live (2026-12-16):** the real URL is `https://autointel-api-nh0a.onrender.com`, not `autointel-api.onrender.com`.
+  `/health` returns `{"status":"ok"}` and `/health/db` returns `{"status":"ok","db":"ok"}`.
+  The Start Command is now `sh start.sh`, so migrations run on every deploy. A first attempt left `start.sh:app --host ...`, which failed with "cannot open start.sh:app".
+  Build the app with `--dart-define=API_BASE_URL=https://autointel-api-nh0a.onrender.com`. Docs are updated to this URL.
+- **Render start command was wrong (fixed):** the deploy log shows `Running 'uvicorn main:app --host 0.0.0.0 --port $PORT'`.
   `render.yaml` says `sh start.sh`, so the service was set up by hand and ignores the Blueprint.
   As a result `alembic upgrade head` never runs, and the phase 2-7 tables (entitlements, auth identities, AI usage, notifications) are missing.
   Fix: Render > autointel-api > Settings > Start Command -> `sh start.sh`.

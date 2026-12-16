@@ -409,7 +409,7 @@ flutter test                                      # 22 tests
 
 **Release builds**
 ```bash
-flutter build appbundle --release --dart-define=API_BASE_URL=https://autointel-api.onrender.com
+flutter build appbundle --release --dart-define=API_BASE_URL=https://autointel-api-nh0a.onrender.com
 ```
 
 Gotchas on this machine:

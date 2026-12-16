@@ -5,7 +5,7 @@ targets Android 16 / API 36). Rebuild for each new upload with a higher
 `version:` build number in `mobile/pubspec.yaml` (e.g. `1.0.0+2`):
 
 ```bash
-flutter build appbundle --release --dart-define=API_BASE_URL=https://autointel-api.onrender.com
+flutter build appbundle --release --dart-define=API_BASE_URL=https://autointel-api-nh0a.onrender.com
 ```
 
 **The 14-day clock is the critical path.** A personal developer account must
