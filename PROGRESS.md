@@ -71,6 +71,11 @@ Google sign-in on a device fails until these are added.
   Reproduced locally. With a key present, the app imports fine, so the missing key is the most likely cause.
   Migration 0001 already skips existing tables, so the Neon database is not the problem.
   Confirm in Render > autointel-api > Logs.
+- **Render start command is wrong:** the deploy log shows `Running 'uvicorn main:app --host 0.0.0.0 --port $PORT'`.
+  `render.yaml` says `sh start.sh`, so the service was set up by hand and ignores the Blueprint.
+  As a result `alembic upgrade head` never runs, and the phase 2-7 tables (entitlements, auth identities, AI usage, notifications) are missing.
+  Fix: Render > autointel-api > Settings > Start Command -> `sh start.sh`.
+  After the 2026-12-16 deploy, `/health` still timed out after 120 s.
 - **Disk full, resolved 2026-12-16:**
   - Deleted 842 BitBrowser profiles unused for 180+ days (60.9 GB). The 28 profiles used more recently were kept.
   - The NDK 27.0.12077973 folder held only a failed-install marker. Reinstalled it from Google's zip (`sdkmanager` stalled at 0 bytes).
