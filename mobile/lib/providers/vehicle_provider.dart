@@ -3,37 +3,70 @@ import 'package:flutter/foundation.dart';
 import '../models/vehicle.dart';
 import '../services/data_repository.dart';
 
+/// The signed-in driver's cars, as the server has them.
 class VehicleProvider extends ChangeNotifier {
-  final DataRepository _repo = DataRepository();
+  VehicleProvider({DataRepository? repository})
+    : _repo = repository ?? DataRepository();
+
+  final DataRepository _repo;
   List<Vehicle> _vehicles = [];
+  bool _loading = false;
+  String? _loadError;
 
-  List<Vehicle> get vehicles => _vehicles;
+  /// Bumped on sign-out, so a load that finishes afterwards is dropped.
+  int _generation = 0;
 
-  /// Fetches the signed-in user's vehicles from the backend.
+  List<Vehicle> get vehicles => List.unmodifiable(_vehicles);
+
+  /// True while the list is being fetched (a sleeping server can take a
+  /// minute), so screens don't claim "no cars yet" in the meantime.
+  bool get loading => _loading;
+
+  /// Why the last fetch failed, or null. The previous list is kept.
+  String? get loadError => _loadError;
+
+  /// Fetches the signed-in driver's cars from the backend.
   Future<void> load() async {
-    _vehicles = await _repo.fetchVehicles();
+    final generation = _generation;
+    _loading = true;
+    _loadError = null;
     notifyListeners();
+    try {
+      final vehicles = await _repo.fetchVehicles();
+      if (generation != _generation) return;
+      _vehicles = vehicles;
+    } on DataException catch (e) {
+      if (generation != _generation) return;
+      _loadError = e.message;
+    } finally {
+      if (generation == _generation) {
+        _loading = false;
+        notifyListeners();
+      }
+    }
   }
 
+  /// Replaces the list, e.g. with nothing on sign-out.
   void setVehicles(List<Vehicle> vehicles) {
+    _generation++;
     _vehicles = vehicles;
+    _loading = false;
+    _loadError = null;
     notifyListeners();
   }
 
-  void addVehicle(Vehicle vehicle) {
-    _vehicles.add(vehicle);
-    notifyListeners();
-    _syncVehicle(vehicle);
-  }
-
-  /// Pushes a locally created vehicle to the backend and swaps in the server
-  /// version (real UUID) so maintenance/fuel/diagnostics calls work.
-  Future<void> _syncVehicle(Vehicle vehicle) async {
-    final saved = await _repo.createVehicle(vehicle);
-    if (saved.id == vehicle.id) return;
-    final i = _vehicles.indexWhere((v) => v.id == vehicle.id);
-    if (i < 0) return;
-    _vehicles[i] = saved;
-    notifyListeners();
+  /// Saves [draft] on the server. The car appears only once the server has
+  /// it, with its real id. Returns null on success, else a message to show.
+  Future<String?> addVehicle(Vehicle draft) async {
+    final generation = _generation;
+    try {
+      final saved = await _repo.createVehicle(draft);
+      if (generation != _generation) return null;
+      _vehicles = [..._vehicles, saved];
+      notifyListeners();
+      return null;
+    } on DataException catch (e) {
+      return e.message;
+    }
   }
 }

@@ -75,6 +75,12 @@ class Settings(BaseSettings):
     play_service_account_json: str = ""
     play_product_ids: str = "autointel_pro_monthly"
 
+    # --- Notifications ---------------------------------------------------
+    # How often the API itself checks for overdue services and sends
+    # reminders (services/reminder_scheduler.py). 0 turns it off, e.g. when an
+    # external scheduler runs `python -m scripts.send_reminders` instead.
+    maintenance_reminder_interval_hours: float = 6.0
+
     @property
     def play_product_id_list(self) -> list[str]:
         return [item.strip() for item in self.play_product_ids.split(",") if item.strip()]

@@ -5,18 +5,24 @@ import '../models/maintenance_log.dart';
 import '../providers/vehicle_provider.dart';
 import '../services/data_repository.dart';
 import '../utils/format.dart';
+import '../widgets/load_state.dart';
 
 class MaintenanceScreen extends StatefulWidget {
-  const MaintenanceScreen({super.key});
+  /// Injectable data layer (for tests). Defaults to a real [DataRepository].
+  final DataRepository? repository;
+
+  const MaintenanceScreen({super.key, this.repository});
 
   @override
   State<MaintenanceScreen> createState() => _MaintenanceScreenState();
 }
 
 class _MaintenanceScreenState extends State<MaintenanceScreen> {
-  final DataRepository _repo = DataRepository();
+  late final DataRepository _repo = widget.repository ?? DataRepository();
   List<MaintenanceLog> _logs = [];
   String? _loadedForVehicleId;
+  bool _loading = false;
+  String? _loadError;
 
   @override
   void didChangeDependencies() {
@@ -29,22 +35,67 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     }
   }
 
+  /// Called from didChangeDependencies (no setState: a build follows) and
+  /// from Retry (via [_retry]).
   Future<void> _fetch(String vehicleId) async {
-    final logs = await _repo.fetchMaintenance(vehicleId);
-    if (mounted) setState(() => _logs = logs);
+    _loading = true;
+    _loadError = null;
+    try {
+      final logs = await _repo.fetchMaintenance(vehicleId);
+      if (mounted && vehicleId == _loadedForVehicleId) {
+        setState(() => _logs = logs);
+      }
+    } on DataException catch (e) {
+      if (mounted && vehicleId == _loadedForVehicleId) {
+        setState(() => _loadError = e.message);
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _retry(String vehicleId) {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    _fetch(vehicleId);
   }
 
   Future<void> _showAddService() async {
     final vehicleId = _loadedForVehicleId;
     if (vehicleId == null) return;
-    final result = await showDialog<MaintenanceLog>(
+    await showDialog<void>(
       context: context,
-      builder: (_) => const _AddServiceDialog(),
+      builder: (_) =>
+          AddServiceDialog(onSave: (draft) => _save(vehicleId, draft)),
     );
-    if (result == null || !mounted) return;
-    final created = await _repo.createMaintenance(vehicleId, result);
-    if (!mounted) return;
-    setState(() => _logs = [created, ..._logs]);
+  }
+
+  /// Returns null on success, else a message for the dialog to show.
+  Future<String?> _save(String vehicleId, MaintenanceLog draft) async {
+    try {
+      final created = await _repo.createMaintenance(vehicleId, draft);
+      if (mounted && vehicleId == _loadedForVehicleId) {
+        setState(() => _logs = [created, ..._logs]);
+      }
+      return null;
+    } on DataException catch (e) {
+      return e.message;
+    }
+  }
+
+  Widget _buildBody(ThemeData theme) {
+    if (_logs.isNotEmpty) return _buildList(theme);
+    if (_loading) return const LoadingView();
+    final vehicleId = _loadedForVehicleId;
+    if (_loadError != null && vehicleId != null) {
+      return LoadErrorView(
+        message: _loadError!,
+        onRetry: () => _retry(vehicleId),
+      );
+    }
+    return const _EmptyState();
   }
 
   @override
@@ -61,59 +112,61 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
           ),
         ],
       ),
-      body: _logs.isEmpty
-          ? const _EmptyState()
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _logs.length,
-              itemBuilder: (context, index) {
-                final log = _logs[index];
-                final detail = log.notes == null || log.notes!.isEmpty
-                    ? '${formatDate(log.date)} · ${formatKm(log.mileageKm)}'
-                    : '${formatDate(log.date)} · ${formatKm(log.mileageKm)}\n${log.notes}';
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: (log.done ? Colors.green : Colors.orange)
-                            .withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        log.done ? Icons.check_circle : Icons.schedule,
-                        color: log.done ? Colors.green : Colors.orange,
-                      ),
-                    ),
-                    title: Text(
-                      log.title,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(detail),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          formatMoney(log.cost),
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          log.done ? 'Done' : 'Scheduled',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: log.done ? Colors.green : Colors.orange,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+      body: _buildBody(theme),
+    );
+  }
+
+  Widget _buildList(ThemeData theme) {
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: _logs.length,
+      itemBuilder: (context, index) {
+        final log = _logs[index];
+        final detail = log.notes == null || log.notes!.isEmpty
+            ? '${formatDate(log.date)} · ${formatKm(log.mileageKm)}'
+            : '${formatDate(log.date)} · ${formatKm(log.mileageKm)}\n${log.notes}';
+        return Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
             ),
+            leading: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: (log.done ? Colors.green : Colors.orange).withOpacity(
+                  0.15,
+                ),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                log.done ? Icons.check_circle : Icons.schedule,
+                color: log.done ? Colors.green : Colors.orange,
+              ),
+            ),
+            title: Text(
+              log.title,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(detail),
+            trailing: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(formatMoney(log.cost), style: theme.textTheme.titleSmall),
+                const SizedBox(height: 2),
+                Text(
+                  log.done ? 'Done' : 'Scheduled',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: log.done ? Colors.green : Colors.orange,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -128,15 +181,19 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.build_outlined,
-              size: 64, color: theme.colorScheme.onSurfaceVariant),
+          Icon(
+            Icons.build_outlined,
+            size: 64,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(height: 16),
           Text('No service history yet', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           Text(
             'Log your first service to start tracking maintenance.',
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -144,19 +201,26 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
-class _AddServiceDialog extends StatefulWidget {
-  const _AddServiceDialog();
+/// Stays open until the server has saved the service, so a failed save keeps
+/// what the driver typed and says why.
+class AddServiceDialog extends StatefulWidget {
+  /// Returns null on success, else a message to show.
+  final Future<String?> Function(MaintenanceLog draft) onSave;
+
+  const AddServiceDialog({super.key, required this.onSave});
 
   @override
-  State<_AddServiceDialog> createState() => _AddServiceDialogState();
+  State<AddServiceDialog> createState() => _AddServiceDialogState();
 }
 
-class _AddServiceDialogState extends State<_AddServiceDialog> {
+class _AddServiceDialogState extends State<AddServiceDialog> {
   final _cost = TextEditingController();
   final _odometer = TextEditingController();
   final _notes = TextEditingController();
   String _type = 'oil_change';
   DateTime _date = DateTime.now();
+  bool _saving = false;
+  String? _error;
 
   static const Map<String, String> _types = {
     'Oil & Filter Change': 'oil_change',
@@ -189,8 +253,9 @@ class _AddServiceDialogState extends State<_AddServiceDialog> {
               value: _type,
               decoration: const InputDecoration(labelText: 'Service type'),
               items: _types.entries
-                  .map((e) =>
-                      DropdownMenuItem(value: e.value, child: Text(e.key)))
+                  .map(
+                    (e) => DropdownMenuItem(value: e.value, child: Text(e.key)),
+                  )
                   .toList(),
               onChanged: (v) => setState(() => _type = v ?? 'oil_change'),
             ),
@@ -202,8 +267,9 @@ class _AddServiceDialogState extends State<_AddServiceDialog> {
             TextField(
               controller: _cost,
               decoration: const InputDecoration(labelText: 'Cost (\$)'),
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
             ),
             TextField(
               controller: _notes,
@@ -213,17 +279,18 @@ class _AddServiceDialogState extends State<_AddServiceDialog> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.event),
               title: Text('Date: ${formatDate(_date)}'),
-              onTap: _pickDate,
+              onTap: _saving ? null : _pickDate,
             ),
+            SaveStatus(saving: _saving, error: _error),
           ],
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: _saving ? null : () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: _save, child: const Text('Save')),
+        SaveButton(saving: _saving, onPressed: _save),
       ],
     );
   }
@@ -238,17 +305,28 @@ class _AddServiceDialogState extends State<_AddServiceDialog> {
     if (picked != null) setState(() => _date = picked);
   }
 
-  void _save() {
-    Navigator.pop(
-      context,
-      MaintenanceLog(
-        id: 'local-${DateTime.now().millisecondsSinceEpoch}',
-        type: _type,
-        date: _date,
-        mileageKm: int.tryParse(_odometer.text.trim()) ?? 0,
-        cost: double.tryParse(_cost.text.trim()) ?? 0,
-        notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
-      ),
+  Future<void> _save() async {
+    final draft = MaintenanceLog(
+      id: '', // the server assigns it
+      type: _type,
+      date: _date,
+      mileageKm: int.tryParse(_odometer.text.trim()) ?? 0,
+      cost: double.tryParse(_cost.text.trim()) ?? 0,
+      notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
     );
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final error = await widget.onSave(draft);
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.pop(context);
+    } else {
+      setState(() {
+        _saving = false;
+        _error = error;
+      });
+    }
   }
 }
