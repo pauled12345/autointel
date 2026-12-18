@@ -1,7 +1,7 @@
 # AutoIntel setup progress
 
 Firebase and deploy setup after phases 2-7 were merged into `main`.
-Updated after every step. Last update: 2026-12-14.
+Updated after every step. Last update: 2026-12-18.
 
 ## Steps
 
@@ -12,7 +12,7 @@ Updated after every step. Last update: 2026-12-14.
 | 3 | Install `firebase-tools`, `flutterfire_cli`, `very_good_cli`, `jq` | Done: firebase-tools 15.32.0, flutterfire_cli 1.5.0, very_good_cli 1.8.0, jq (winget). `%LOCALAPPDATA%\Pub\Cache\bin` added to user PATH (open a new terminal) |
 | 4 | `firebase login` | Done. The first attempt didn't save; `firebase login --reauth` worked. Project: AutoIntel, ID `autointel-ce49a` (number 950623591017) |
 | 5 | `flutterfire configure` in `mobile/` for Android | Done. Android app `1:950623591017:android:2f013eeae01cb6dc0ce0f8` (package `com.autointel.mobile`). Wrote `lib/firebase_options.dart`, `android/app/google-services.json`, `firebase.json`, and added the Google Services Gradle plugin |
-| 6 | Add debug SHA-1 and SHA-256 to the Firebase Android app | Keys below, confirmed by `gradlew signingReport`. You add them in Firebase > Project settings > Your apps > Android. The release key's SHAs are listed too |
+| 6 | Add debug SHA-1 and SHA-256 to the Firebase Android app | Done: all four fingerprints (debug and release) are in Firebase, and Google sign-in works on the phone (2026-12-18). Keys below |
 | 7 | Service account JSON into `FIREBASE_CREDENTIALS_JSON` on Render | Done 2026-12-16; the API is live. You did this in the Firebase and Render dashboards. `.gitignore` now also blocks `*service-account*.json`, `*service_account*.json`, `*serviceAccount*.json` and `*credentials*.json` |
 | 8 | `flutter analyze` and tests, fix what breaks | Done. `flutter analyze`: 0 errors, 0 warnings, 32 infos. `flutter test`: 83/83. Backend `pytest`: 127/127. Android debug APK builds on Gradle 9.5 / AGP 9.3.1 (2026-12-16) |
 
@@ -35,10 +35,31 @@ Google sign-in on a device fails until these are added.
 ## Next
 
 1. **Verify the test account:** click the link sent to `pauledke2023@gmail.com`, then tap "I've verified" in the app.
-2. **Install and test Google sign-in:** install a release APK with the native Google sign-in fix and try it on the phone.
-3. **Clean up later:** the analyzer infos and the built-in Kotlin migration listed below.
+2. **Review and merge `fix/launch-blockers`:** four launch fixes, described under "Code review and launch fixes" below. After merging, deploy to Render and build a new release APK.
+3. **Before launch, smaller fixes from the review:** listed under the same note.
+4. **Clean up later:** the analyzer infos and the built-in Kotlin migration listed below.
 
 ## Errors and notes
+
+- **Google sign-in works on the phone (2026-12-18).** The native account picker fix from `09d09a0` is confirmed.
+- **Code review and launch fixes, 2026-12-18:** branch `fix/launch-blockers`, 3 commits, not yet pushed.
+  - Checked and fine: users can only reach their own data, the diagnosis cache can't be poisoned, billing fails closed, the OBD formulas are correct, and secrets are git-ignored.
+  - `486c3d4` **Pro kept after the first month.** The server stored the subscription's expiry once, at purchase or restore, so a paying user dropped to free when the first month ended. Now an expired Play subscription is re-checked with Google, at most once an hour per user. If Google can't be reached, the user stays on free.
+  - `5a2274f` **Maintenance reminders are now sent.** No scheduler ran `scripts/send_reminders`. The API now checks every 6 hours while it is awake (`MAINTENANCE_REMINDER_INTERVAL_HOURS`). On Render's free plan the service sleeps, so checks only happen while someone is using it. A daily external cron (see `docs/deploy-render-neon.md`) makes them regular.
+  - `3642643` **App:**
+    - Failed saves now say so. A car, service or fill-up used to appear in the list even if the server never saved it, then vanish on the next refresh. The dialog now stays open, shows why the save failed, and keeps what was typed.
+    - A failed load shows Retry instead of an empty "No vehicles yet". The garage and dashboard show a spinner while the server wakes up.
+    - **Clear Codes asks first:** erasing the codes also erases freeze-frame data and readiness checks.
+    - Fuel economy no longer counts a fill-up without an odometer reading as driven from 0 km.
+  - Tests: backend `pytest` 138/138; `flutter test` 100/100; `flutter analyze` 0 errors, 0 warnings, 35 infos (the same deprecation kinds as before).
+  - **Found but not fixed yet (smaller):**
+    - Chat stops working after 100 messages in one conversation.
+    - Maintenance and Fuel only use the first car.
+    - A slow LLM answer can take longer than the app's 75 s timeout.
+    - Prices show a hardcoded "$".
+    - The API has no length limits on text fields.
+    - `ENVIRONMENT` defaults to `development`.
+    - A Pro badge can stay after switching accounts on one phone.
 
 - **Stuck checkout:** a `git checkout main` in the VS Code terminal held `.git/index.lock` for about 13 minutes.
   It left three files deleted in the working tree of `fix/production-readiness`:
