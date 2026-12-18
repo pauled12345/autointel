@@ -7,7 +7,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
+from database.database import SessionLocal
 from main import app
+from models.entitlement import Entitlement
 from services import entitlements, llm_service
 from utils.config import settings
 
@@ -153,6 +155,101 @@ def test_one_purchase_cannot_unlock_two_accounts(api, monkeypatch):
     body = {"product_id": "autointel_pro_monthly", "purchase_token": token}
     assert api.post("/billing/play/verify", headers=_user(api), json=body).status_code == 200
     assert api.post("/billing/play/verify", headers=_user(api), json=body).status_code == 402
+
+
+def _subscribe(api, monkeypatch) -> dict:
+    """A Pro user whose stored subscription has just passed its expiry, as
+    happens every month before Google's renewal is seen."""
+    _fake_google(monkeypatch)
+    headers = _user(api)
+    body = {"product_id": "autointel_pro_monthly", "purchase_token": "token-" + uuid.uuid4().hex}
+    assert api.post("/billing/play/verify", headers=headers, json=body).status_code == 200
+    with SessionLocal() as db:
+        row = db.query(Entitlement).filter(Entitlement.purchase_token == body["purchase_token"]).one()
+        row.expires_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+        row.updated_at = datetime.now(timezone.utc) - timedelta(days=30)
+        db.commit()
+    return headers
+
+
+def _count_google_calls(monkeypatch, response: dict) -> list:
+    calls = []
+
+    def fetch(token):
+        calls.append(token)
+        return response
+
+    monkeypatch.setattr(entitlements, "_fetch_subscription", fetch)
+    return calls
+
+
+def _google_response(*, state="SUBSCRIPTION_STATE_ACTIVE", days=30) -> dict:
+    expiry = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat().replace("+00:00", "Z")
+    return {"subscriptionState": state, "lineItems": [{"productId": "autointel_pro_monthly", "expiryTime": expiry}]}
+
+
+def test_monthly_renewal_keeps_pro_without_a_restore(api, monkeypatch):
+    headers = _subscribe(api, monkeypatch)
+    calls = _count_google_calls(monkeypatch, _google_response(days=31))
+
+    plan = api.get("/billing/plan", headers=headers).json()
+
+    assert plan["plan"] == "pro"
+    assert datetime.fromisoformat(plan["expires_at"]) > datetime.now(timezone.utc) + timedelta(days=30)
+    assert len(calls) == 1
+    # The new expiry is stored: later requests don't ask Google again.
+    assert api.get("/billing/plan", headers=headers).json()["plan"] == "pro"
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("state", ["SUBSCRIPTION_STATE_EXPIRED", "SUBSCRIPTION_STATE_ON_HOLD"])
+def test_ended_subscription_drops_to_free_and_is_not_rechecked_every_request(api, monkeypatch, state):
+    headers = _subscribe(api, monkeypatch)
+    calls = _count_google_calls(monkeypatch, _google_response(state=state))
+
+    assert api.get("/billing/plan", headers=headers).json()["plan"] == "free"
+    assert api.get("/billing/plan", headers=headers).json()["plan"] == "free"
+    assert len(calls) == 1  # the second request waits for the next check window
+
+
+def test_lapsed_subscription_is_rechecked_after_the_window(api, monkeypatch):
+    headers = _subscribe(api, monkeypatch)
+    _count_google_calls(monkeypatch, _google_response(state="SUBSCRIPTION_STATE_EXPIRED"))
+    assert api.get("/billing/plan", headers=headers).json()["plan"] == "free"
+
+    # An hour later the driver fixed their payment method and Play recovered it.
+    user_id = uuid.UUID(api.get("/auth/me", headers=headers).json()["id"])
+    with SessionLocal() as db:
+        row = db.get(Entitlement, user_id)
+        row.updated_at = datetime.now(timezone.utc) - entitlements.RECHECK_LAPSED_AFTER - timedelta(minutes=1)
+        db.commit()
+    _count_google_calls(monkeypatch, _google_response(days=30))
+    assert api.get("/billing/plan", headers=headers).json()["plan"] == "pro"
+
+
+def test_recheck_fails_closed_when_google_is_unreachable(api, monkeypatch):
+    headers = _subscribe(api, monkeypatch)
+
+    def down(token):
+        raise RuntimeError("network down")
+
+    monkeypatch.setattr(entitlements, "_fetch_subscription", down)
+    assert api.get("/billing/plan", headers=headers).json()["plan"] == "free"
+    chat = api.post("/chat/", headers=headers, json={"messages": [{"role": "user", "content": "hi"}]})
+    assert chat.status_code == 402
+
+
+def test_manual_grants_are_never_sent_to_google(api, monkeypatch):
+    monkeypatch.setattr(entitlements, "_fetch_subscription", lambda token: pytest.fail("must not call Google"))
+    headers = _user(api)
+    user_id = api.get("/auth/me", headers=headers).json()["id"]
+    with SessionLocal() as db:
+        db.add(Entitlement(
+            user_id=uuid.UUID(user_id), plan="pro", source="manual",
+            expires_at=datetime.now(timezone.utc) - timedelta(days=1),
+        ))
+        db.commit()
+    assert api.get("/billing/plan", headers=headers).json()["plan"] == "free"
 
 
 def test_beta_switch_gives_everyone_pro(api, monkeypatch):
