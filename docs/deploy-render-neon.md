@@ -63,10 +63,14 @@ the APK even though the build succeeded.
   `python -m rag.ingest` with `GEMINI_API_KEY` set. Retrieval only activates when
   `RAG_ENABLED=true`.
 - CORS allows no browser origin by default (`CORS_ORIGINS`); the native app doesn't need it.
-- **Maintenance reminders**: push reminders are sent by `python -m scripts.send_reminders`
-  (run from `backend/`). Run it once a day with a Render Cron Job or any other
-  scheduler, using the same environment variables as the web service. Fault alerts
-  need nothing extra: they are sent when a scan finds a high or critical code.
+- **Maintenance reminders**: the API sends them itself. While it is awake it
+  checks for overdue services every `MAINTENANCE_REMINDER_INTERVAL_HOURS` (default 6),
+  starting a minute after boot. A free service that slept checks again on its next
+  wake-up. A reminder is never repeated within 14 days, so extra checks are harmless.
+  To use an external scheduler instead, set the interval to `0` and run
+  `python -m scripts.send_reminders` (from `backend/`) once a day with the web
+  service's environment variables. Fault alerts need nothing extra: they are sent
+  when a scan finds a high or critical code.
 
 ## Start command and migrations
 

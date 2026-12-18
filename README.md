@@ -156,7 +156,7 @@ AutoIntel/
 ### Phase 6 — Notifications ✅ Done in code — needs Firebase Cloud Messaging on your project
 - [x] FCM push via `services/notification_service.py` (`firebase-admin` multicast; dead tokens are removed)
 - [x] Critical fault alerts: a high or critical fault code found in a scan sends a push
-- [x] Maintenance reminders: `python -m scripts.send_reminders` checks oil change (180 days), tire rotation (180 days) and brake pads (365 days), at most once every 14 days per item. Run it once a day (Render Cron Job or any scheduler)
+- [x] Maintenance reminders: the API checks oil change (180 days), tire rotation (180 days) and brake pads (365 days) every 6 hours while it is awake (`MAINTENANCE_REMINDER_INTERVAL_HOURS`), reminding at most once every 14 days per item. `python -m scripts.send_reminders` runs the same check from an external scheduler
 - [x] Notification settings stored on the server (`GET/PUT /notifications/settings`), switches in Profile
 - [x] Inbox: `GET /notifications`, mark one or all as read; pull to refresh in the app
 - [x] Device tokens registered on sign-in and removed on sign-out, on "sign out on all devices" and on account deletion
