@@ -5,18 +5,24 @@ import '../models/fuel_log.dart';
 import '../providers/vehicle_provider.dart';
 import '../services/data_repository.dart';
 import '../utils/format.dart';
+import '../widgets/load_state.dart';
 
 class FuelScreen extends StatefulWidget {
-  const FuelScreen({super.key});
+  /// Injectable data layer (for tests). Defaults to a real [DataRepository].
+  final DataRepository? repository;
+
+  const FuelScreen({super.key, this.repository});
 
   @override
   State<FuelScreen> createState() => _FuelScreenState();
 }
 
 class _FuelScreenState extends State<FuelScreen> {
-  final DataRepository _repo = DataRepository();
+  late final DataRepository _repo = widget.repository ?? DataRepository();
   List<FuelLog> _logs = [];
   String? _loadedForVehicleId;
+  bool _loading = false;
+  String? _loadError;
 
   @override
   void didChangeDependencies() {
@@ -29,22 +35,66 @@ class _FuelScreenState extends State<FuelScreen> {
     }
   }
 
+  /// Called from didChangeDependencies (no setState: a build follows) and
+  /// from Retry (via [_retry]).
   Future<void> _fetch(String vehicleId) async {
-    final logs = await _repo.fetchFuel(vehicleId);
-    if (mounted) setState(() => _logs = logs);
+    _loading = true;
+    _loadError = null;
+    try {
+      final logs = await _repo.fetchFuel(vehicleId);
+      if (mounted && vehicleId == _loadedForVehicleId) {
+        setState(() => _logs = logs);
+      }
+    } on DataException catch (e) {
+      if (mounted && vehicleId == _loadedForVehicleId) {
+        setState(() => _loadError = e.message);
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _retry(String vehicleId) {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    _fetch(vehicleId);
   }
 
   Future<void> _showAddFill() async {
     final vehicleId = _loadedForVehicleId;
     if (vehicleId == null) return;
-    final result = await showDialog<FuelLog>(
+    await showDialog<void>(
       context: context,
-      builder: (_) => const _AddFillDialog(),
+      builder: (_) => AddFillDialog(onSave: (draft) => _save(vehicleId, draft)),
     );
-    if (result == null || !mounted) return;
-    final created = await _repo.createFuel(vehicleId, result);
-    if (!mounted) return;
-    setState(() => _logs = [created, ..._logs]);
+  }
+
+  /// Returns null on success, else a message for the dialog to show.
+  Future<String?> _save(String vehicleId, FuelLog draft) async {
+    try {
+      final created = await _repo.createFuel(vehicleId, draft);
+      if (mounted && vehicleId == _loadedForVehicleId) {
+        setState(() => _logs = [created, ..._logs]);
+      }
+      return null;
+    } on DataException catch (e) {
+      return e.message;
+    }
+  }
+
+  Widget? _placeholder() {
+    if (_logs.isNotEmpty) return null;
+    if (_loading) return const LoadingView();
+    final vehicleId = _loadedForVehicleId;
+    if (_loadError != null && vehicleId != null) {
+      return LoadErrorView(
+        message: _loadError!,
+        onRetry: () => _retry(vehicleId),
+      );
+    }
+    return const _EmptyState();
   }
 
   @override
@@ -65,36 +115,36 @@ class _FuelScreenState extends State<FuelScreen> {
           ),
         ],
       ),
-      body: _logs.isEmpty
-          ? const _EmptyState()
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                _SummaryCard(
-                  totalLiters: totalLiters,
-                  totalCost: totalCost,
-                  economyKml: economyKml,
-                ),
-                const SizedBox(height: 16),
-                Text('Recent fills', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 8),
-                for (final log in _logs)
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
-                      leading: const Icon(Icons.local_gas_station),
-                      title: Text(formatDate(log.date)),
-                      subtitle: Text(
-                        '${formatKm(log.odometerKm)} · ${log.liters.toStringAsFixed(1)} L',
-                      ),
-                      trailing: Text(
-                        formatMoney(log.totalCost),
-                        style: theme.textTheme.titleSmall,
-                      ),
+      body:
+          _placeholder() ??
+          ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _SummaryCard(
+                totalLiters: totalLiters,
+                totalCost: totalCost,
+                economyKml: economyKml,
+              ),
+              const SizedBox(height: 16),
+              Text('Recent fills', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              for (final log in _logs)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    leading: const Icon(Icons.local_gas_station),
+                    title: Text(formatDate(log.date)),
+                    subtitle: Text(
+                      '${formatKm(log.odometerKm)} · ${log.liters.toStringAsFixed(1)} L',
+                    ),
+                    trailing: Text(
+                      formatMoney(log.totalCost),
+                      style: theme.textTheme.titleSmall,
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
+          ),
     );
   }
 }
@@ -109,15 +159,19 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.local_gas_station_outlined,
-              size: 64, color: theme.colorScheme.onSurfaceVariant),
+          Icon(
+            Icons.local_gas_station_outlined,
+            size: 64,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(height: 16),
           Text('No fuel logs yet', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           Text(
             'Add your first fill-up to start tracking economy.',
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -163,7 +217,9 @@ class _SummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            economyKml == 0 ? '— km/l' : '${economyKml.toStringAsFixed(1)} km/l',
+            economyKml == 0
+                ? '— km/l'
+                : '${economyKml.toStringAsFixed(1)} km/l',
             style: theme.textTheme.headlineMedium?.copyWith(
               fontWeight: FontWeight.bold,
               color: theme.colorScheme.onPrimary,
@@ -229,19 +285,26 @@ class _SummaryStat extends StatelessWidget {
   }
 }
 
-class _AddFillDialog extends StatefulWidget {
-  const _AddFillDialog();
+/// Stays open until the server has saved the fill-up, so a failed save keeps
+/// what the driver typed and says why.
+class AddFillDialog extends StatefulWidget {
+  /// Returns null on success, else a message to show.
+  final Future<String?> Function(FuelLog draft) onSave;
+
+  const AddFillDialog({super.key, required this.onSave});
 
   @override
-  State<_AddFillDialog> createState() => _AddFillDialogState();
+  State<AddFillDialog> createState() => _AddFillDialogState();
 }
 
-class _AddFillDialogState extends State<_AddFillDialog> {
+class _AddFillDialogState extends State<AddFillDialog> {
   final _formKey = GlobalKey<FormState>();
   final _liters = TextEditingController();
   final _cost = TextEditingController();
   final _odometer = TextEditingController();
   DateTime _date = DateTime.now();
+  bool _saving = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -264,8 +327,9 @@ class _AddFillDialogState extends State<_AddFillDialog> {
               TextFormField(
                 controller: _liters,
                 decoration: const InputDecoration(labelText: 'Litres'),
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 validator: (v) {
                   final n = double.tryParse((v ?? '').trim());
                   if (n == null || n <= 0) return 'Enter litres';
@@ -275,8 +339,9 @@ class _AddFillDialogState extends State<_AddFillDialog> {
               TextFormField(
                 controller: _cost,
                 decoration: const InputDecoration(labelText: 'Cost (\$)'),
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
               ),
               TextFormField(
                 controller: _odometer,
@@ -287,18 +352,19 @@ class _AddFillDialogState extends State<_AddFillDialog> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.event),
                 title: Text('Date: ${formatDate(_date)}'),
-                onTap: _pickDate,
+                onTap: _saving ? null : _pickDate,
               ),
+              SaveStatus(saving: _saving, error: _error),
             ],
           ),
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: _saving ? null : () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: _save, child: const Text('Save')),
+        SaveButton(saving: _saving, onPressed: _save),
       ],
     );
   }
@@ -313,17 +379,28 @@ class _AddFillDialogState extends State<_AddFillDialog> {
     if (picked != null) setState(() => _date = picked);
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    Navigator.pop(
-      context,
-      FuelLog(
-        id: 'local-${DateTime.now().millisecondsSinceEpoch}',
-        date: _date,
-        odometerKm: int.tryParse(_odometer.text.trim()) ?? 0,
-        liters: double.tryParse(_liters.text.trim()) ?? 0,
-        totalCost: double.tryParse(_cost.text.trim()) ?? 0,
-      ),
+    final draft = FuelLog(
+      id: '', // the server assigns it
+      date: _date,
+      odometerKm: int.tryParse(_odometer.text.trim()) ?? 0,
+      liters: double.tryParse(_liters.text.trim()) ?? 0,
+      totalCost: double.tryParse(_cost.text.trim()) ?? 0,
     );
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final error = await widget.onSave(draft);
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.pop(context);
+    } else {
+      setState(() {
+        _saving = false;
+        _error = error;
+      });
+    }
   }
 }

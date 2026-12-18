@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/vehicle.dart';
 import '../providers/notification_provider.dart';
 import '../providers/vehicle_provider.dart';
+import '../widgets/load_state.dart';
 import 'connection_screen.dart';
 import 'diagnostics_screen.dart';
 import 'notifications_screen.dart';
@@ -16,7 +17,8 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final vehicles = context.watch<VehicleProvider>().vehicles;
+    final vehicleProvider = context.watch<VehicleProvider>();
+    final vehicles = vehicleProvider.vehicles;
     final notifications = context.watch<NotificationProvider>();
 
     return Scaffold(
@@ -37,8 +39,17 @@ class DashboardScreen extends StatelessWidget {
           ),
         ],
       ),
+      // While the list loads (a sleeping server can take a minute) or after
+      // it failed, don't invite the driver to add a car they already have.
       body: vehicles.isEmpty
-          ? _EmptyGarage(onAddVehicle: () => onSwitchTab(1))
+          ? (vehicleProvider.loading
+                ? const LoadingView()
+                : vehicleProvider.loadError != null
+                ? LoadErrorView(
+                    message: vehicleProvider.loadError!,
+                    onRetry: vehicleProvider.load,
+                  )
+                : _EmptyGarage(onAddVehicle: () => onSwitchTab(1)))
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
@@ -66,7 +77,10 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildQuickActions(
-      BuildContext context, String vehicleId, ThemeData theme) {
+    BuildContext context,
+    String vehicleId,
+    ThemeData theme,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -84,10 +98,8 @@ class DashboardScreen extends StatelessWidget {
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => DiagnosticsScreen(
-                vehicleId: vehicleId,
-                autoRun: true,
-              ),
+              builder: (_) =>
+                  DiagnosticsScreen(vehicleId: vehicleId, autoRun: true),
             ),
           ),
         ),
@@ -178,10 +190,8 @@ class _VehicleCard extends StatelessWidget {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => DiagnosticsScreen(
-                    vehicleId: vehicle.id,
-                    autoRun: true,
-                  ),
+                  builder: (_) =>
+                      DiagnosticsScreen(vehicleId: vehicle.id, autoRun: true),
                 ),
               ),
               icon: const Icon(Icons.play_arrow),
@@ -208,18 +218,25 @@ class _EmptyGarage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.directions_car_outlined,
-                size: 72, color: theme.colorScheme.onSurfaceVariant),
+            Icon(
+              Icons.directions_car_outlined,
+              size: 72,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
             const SizedBox(height: 16),
-            Text('Welcome to AutoIntel',
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.bold)),
+            Text(
+              'Welcome to AutoIntel',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             const SizedBox(height: 8),
             Text(
               'Add your first vehicle to start running diagnostics.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 24),
             FilledButton.icon(

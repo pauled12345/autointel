@@ -17,6 +17,40 @@ import '../utils/severity.dart';
 import 'chat_screen.dart';
 import 'paywall_screen.dart';
 
+/// Asks before sending Mode 04. Clearing can't be undone: it erases the
+/// stored codes and their freeze-frame data (what a mechanic uses to find the
+/// cause), and resets the emissions readiness checks, so the car can fail an
+/// inspection until it has been driven for a while. Returns true to go ahead.
+Future<bool> confirmClearCodes(BuildContext context) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Clear fault codes?'),
+      content: const Text(
+        'This turns off the check-engine light but does not fix anything. If the fault is '
+        'still there, the code comes back.\n\n'
+        'Clearing erases the stored codes and the data a mechanic uses to find the cause, '
+        'and resets the emissions readiness checks: the car may fail an inspection until '
+        'it has been driven for a few days. This cannot be undone.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(
+            'Clear codes',
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
+}
+
 /// Main diagnostics workflow: connect to a paired ELM327 adapter over
 /// Bluetooth Classic, read/clear DTCs, watch live PIDs, and get an AI
 /// explanation for each code.
@@ -103,11 +137,17 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       }
       final devices = await _obd.scanForAdapters();
       if (devices.isEmpty) {
-        _append('No paired ELM327 adapter found. Pair it in Android Bluetooth settings.');
+        _append(
+          'No paired ELM327 adapter found. Pair it in Android Bluetooth settings.',
+        );
         setState(() => _status = 'No adapter found');
         return;
       }
-      final adapter = autoSelectAdapter(devices, lastAddress: await loadLastAdapterAddress()) ??
+      final adapter =
+          autoSelectAdapter(
+            devices,
+            lastAddress: await loadLastAdapterAddress(),
+          ) ??
           await _askForAdapter(devices);
       if (adapter == null) {
         setState(() => _status = 'No adapter selected');
@@ -116,7 +156,10 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       _append('Using ${adapter.name} (${adapter.address})');
       await _obd.connect(adapter, onLog: _append);
       _append('Connected');
-      setState(() => _status = 'Initialising adapter and detecting the vehicle protocol (up to 20 s)…');
+      setState(
+        () => _status =
+            'Initialising adapter and detecting the vehicle protocol (up to 20 s)…',
+      );
       final result = await _obd.initialize();
       _append('Init complete → $result');
       _diagnostics = DiagnosticsService(_obd.client!);
@@ -147,7 +190,12 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
               onPressed: () => Navigator.pop(context, device),
               child: Row(
                 children: [
-                  Icon(looksLikeObdAdapter(device) ? Icons.directions_car : Icons.bluetooth, size: 20),
+                  Icon(
+                    looksLikeObdAdapter(device)
+                        ? Icons.directions_car
+                        : Icons.bluetooth,
+                    size: 20,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(child: Text(device.name)),
                 ],
@@ -218,11 +266,13 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       final enriched = <Dtc>[];
       for (final code in codes) {
         final fault = await _repo.reportFaultCode(sessionId, code);
-        enriched.add(Dtc(
-          code: code,
-          severity: fault.severity ?? 'medium',
-          diagnosis: fault.diagnosis,
-        ));
+        enriched.add(
+          Dtc(
+            code: code,
+            severity: fault.severity ?? 'medium',
+            diagnosis: fault.diagnosis,
+          ),
+        );
       }
       return enriched;
     } catch (_) {
@@ -230,11 +280,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       final enriched = <Dtc>[];
       for (final code in codes) {
         final ai = await _ai.explain(code);
-        enriched.add(Dtc(
-          code: code,
-          severity: ai.severity,
-          diagnosis: ai,
-        ));
+        enriched.add(Dtc(code: code, severity: ai.severity, diagnosis: ai));
       }
       return enriched;
     }
@@ -243,11 +289,14 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   Future<void> _clearCodes() async {
     final service = _diagnostics;
     if (service == null) return;
+    if (!await confirmClearCodes(context) || !mounted) return;
     setState(() => _busy = true);
     try {
       final ok = await service.clearFaultCodes();
       setState(() => _codes = []);
-      _append(ok ? 'Fault codes cleared (Mode 04)' : 'Clear codes not confirmed');
+      _append(
+        ok ? 'Fault codes cleared (Mode 04)' : 'Clear codes not confirmed',
+      );
     } catch (error) {
       _append('Clear failed: $error');
     } finally {
@@ -388,7 +437,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: enabled && _codes.isNotEmpty ? _clearCodes : null,
+                    onPressed: enabled && _codes.isNotEmpty
+                        ? _clearCodes
+                        : null,
                     icon: const Icon(Icons.delete_sweep),
                     label: const Text('Clear Codes'),
                   ),
@@ -439,10 +490,16 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         backgroundColor: _severityColor(dtc.severity),
         child: Text(
           dtc.code.substring(0, 1),
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
-      title: Text(dtc.code, style: const TextStyle(fontWeight: FontWeight.bold)),
+      title: Text(
+        dtc.code,
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
       subtitle: Text(
         dtc.explanation ?? dtc.description,
         maxLines: 2,
@@ -486,7 +543,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
               Text(
                 diagnosis?.plainExplanation.isNotEmpty == true
                     ? diagnosis!.plainExplanation
-                    : (dtc.description.isNotEmpty ? dtc.description : 'No explanation available.'),
+                    : (dtc.description.isNotEmpty
+                          ? dtc.description
+                          : 'No explanation available.'),
               ),
               if (diagnosis != null && diagnosis.symptoms.isNotEmpty) ...[
                 const SizedBox(height: 16),
@@ -498,7 +557,8 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                 _sectionTitle(context, 'Likely causes'),
                 ...diagnosis.likelyCauses.map(_bullet),
               ],
-              if (diagnosis != null && diagnosis.recommendedAction.isNotEmpty) ...[
+              if (diagnosis != null &&
+                  diagnosis.recommendedAction.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 _sectionTitle(context, 'What to do'),
                 Text(diagnosis.recommendedAction),
@@ -509,9 +569,15 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    Chip(label: Text('Difficulty: ${_capitalize(diagnosis.repairDifficulty)}')),
+                    Chip(
+                      label: Text(
+                        'Difficulty: ${_capitalize(diagnosis.repairDifficulty)}',
+                      ),
+                    ),
                     if (diagnosis.estimatedCost.isNotEmpty)
-                      Chip(label: Text('Est. cost: ${diagnosis.estimatedCost}')),
+                      Chip(
+                        label: Text('Est. cost: ${diagnosis.estimatedCost}'),
+                      ),
                   ],
                 ),
               ],
@@ -533,7 +599,10 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                   label: const Text('Explain this for my car (Pro)'),
                   onPressed: () {
                     Navigator.pop(context);
-                    Navigator.push(this.context, MaterialPageRoute(builder: (_) => const PaywallScreen()));
+                    Navigator.push(
+                      this.context,
+                      MaterialPageRoute(builder: (_) => const PaywallScreen()),
+                    );
                   },
                 ),
               ],
@@ -585,9 +654,17 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   /// Confidence is computed by the backend from the evidence it found, so the
   /// driver can tell a verified answer from the model's general knowledge.
   Widget _confidenceBadge(AiDiagnosis diagnosis) {
-    final (Color color, IconData icon, String label) = switch (diagnosis.confidence) {
+    final (
+      Color color,
+      IconData icon,
+      String label,
+    ) = switch (diagnosis.confidence) {
       'high' => (Colors.green, Icons.verified, 'Verified · high confidence'),
-      'medium' => (Colors.blue, Icons.fact_check, 'Verified · medium confidence'),
+      'medium' => (
+        Colors.blue,
+        Icons.fact_check,
+        'Verified · medium confidence',
+      ),
       _ => (Colors.grey, Icons.help_outline, 'Unverified · low confidence'),
     };
     return Container(
@@ -601,7 +678,10 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         children: [
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 4),
-          Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: TextStyle(color: color, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
@@ -635,10 +715,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       padding: const EdgeInsets.only(bottom: 4),
       child: Text(
         text,
-        style: Theme.of(context)
-            .textTheme
-            .titleSmall
-            ?.copyWith(fontWeight: FontWeight.bold),
+        style: Theme.of(
+          context,
+        ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -661,15 +740,19 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.info_outline,
-            size: 16, color: theme.colorScheme.onSurfaceVariant),
+        Icon(
+          Icons.info_outline,
+          size: 16,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             'AI-generated guidance — not a substitute for a professional '
             'mechanic. Verify before acting.',
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ],
@@ -690,7 +773,10 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
               children: [
                 const Icon(Icons.speed),
                 const SizedBox(width: 8),
-                Text('Live Data', style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  'Live Data',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const Spacer(),
                 Switch(
                   value: _polling,
@@ -743,7 +829,10 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                       itemCount: _log.length,
                       itemBuilder: (context, index) => Text(
                         _log[index],
-                        style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 12,
+                        ),
                       ),
                     ),
             ),
@@ -771,8 +860,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
           Text(spec.name, style: theme.textTheme.bodySmall),
           Text(
             '${reading.value.toStringAsFixed(spec.pid == '010C' ? 0 : 1)} ${spec.unit}',
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.bold),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
           ),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
