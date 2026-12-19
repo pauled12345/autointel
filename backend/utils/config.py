@@ -19,9 +19,15 @@ class Settings(BaseSettings):
     reauth_max_age_s: int = 300
     llm_provider: str = "openai"  # "openai" or "gemini"
     openai_api_key: str = ""
-    # Base or fine-tuned OpenAI model used for explanations. Point this at a
-    # fine-tuned model id (e.g. "ft:gpt-4o-mini-...") to use it in production.
-    openai_model: str = "gpt-4o-mini"
+    # Base or fine-tuned OpenAI model used for explanations and chat.
+    # gpt-4o-mini and the GPT-4.1 models stop working in the API on
+    # 2027-01-14; OpenAI names gpt-6-luna as their replacement.
+    openai_model: str = "gpt-6-luna"
+    # Reasoning effort for OpenAI reasoning models ("none", "low", "medium",
+    # "high", ...). "none" answers fastest and cheapest, like gpt-4o-mini did,
+    # and is the only level that still accepts `temperature`. Leave empty for
+    # older non-reasoning models, which reject the parameter.
+    openai_reasoning_effort: str = "none"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash"
 

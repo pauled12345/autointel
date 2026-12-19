@@ -1,0 +1,90 @@
+"""Request shape sent to OpenAI for the configured model.
+
+gpt-4o-mini stops working in the API on 2027-01-14. Its replacement,
+gpt-6-luna, is a reasoning model: it rejects `temperature` unless reasoning
+effort is "none", and older models reject `reasoning_effort` altogether.
+"""
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from ai import llm_client
+from utils.config import Settings, settings
+
+
+class FakeCompletions:
+    def __init__(self):
+        self.requests = []
+
+    def create(self, **kwargs):
+        self.requests.append(kwargs)
+        message = SimpleNamespace(content=json.dumps({"ok": True}))
+        return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    completions = FakeCompletions()
+    client = llm_client._OpenAIClient.__new__(llm_client._OpenAIClient)
+    client.client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    return client, completions
+
+
+def test_default_model_is_not_one_that_retires():
+    retiring = {"gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini"}
+    default = Settings.model_fields["openai_model"].default
+    assert default == "gpt-6-luna"
+    assert default not in retiring
+    assert Settings.model_fields["openai_reasoning_effort"].default == "none"
+
+
+def test_effort_none_sends_effort_and_keeps_temperature(fake, monkeypatch):
+    monkeypatch.setattr(settings, "openai_model", "gpt-6-luna")
+    monkeypatch.setattr(settings, "openai_reasoning_effort", "none")
+    client, completions = fake
+
+    client.explain("prompt", "system")
+    client.chat([{"role": "user", "content": "hi"}], "system")
+
+    explain, chat = completions.requests
+    assert explain["model"] == "gpt-6-luna"
+    assert explain["extra_body"] == {"reasoning_effort": "none"}
+    assert explain["temperature"] == 0.3
+    assert explain["response_format"]["json_schema"]["strict"] is True
+    assert chat["extra_body"] == {"reasoning_effort": "none"}
+    assert chat["temperature"] == 0.7
+
+
+def test_higher_effort_drops_temperature(fake, monkeypatch):
+    monkeypatch.setattr(settings, "openai_reasoning_effort", "Low")
+    client, completions = fake
+
+    client.explain("prompt", "system")
+    client.chat([{"role": "user", "content": "hi"}], "system")
+
+    for request in completions.requests:
+        assert request["extra_body"] == {"reasoning_effort": "low"}
+        assert "temperature" not in request
+
+
+def test_empty_effort_keeps_the_old_request_for_older_models(fake, monkeypatch):
+    monkeypatch.setattr(settings, "openai_model", "ft:gpt-4o-mini-custom")
+    monkeypatch.setattr(settings, "openai_reasoning_effort", "")
+    client, completions = fake
+
+    client.explain("prompt", "system")
+
+    (request,) = completions.requests
+    assert request["temperature"] == 0.3
+    assert "extra_body" not in request
+    assert "reasoning_effort" not in request
+
+
+def test_openai_sdk_accepts_extra_body():
+    # The pinned SDK predates `reasoning_effort`, so it must reach the API
+    # through extra_body rather than as a keyword argument.
+    from openai.resources.chat.completions import Completions
+    import inspect
+
+    assert "extra_body" in inspect.signature(Completions.create).parameters

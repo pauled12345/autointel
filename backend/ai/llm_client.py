@@ -33,6 +33,24 @@ def get_llm_client():
     return _OpenAIClient()
 
 
+def _openai_sampling(temperature: float) -> dict:
+    """Sampling and reasoning arguments for one OpenAI request.
+
+    Reasoning models (the GPT-6 family) reject `temperature` unless reasoning
+    effort is "none", and older models reject `reasoning_effort` entirely, so
+    each request sends only what the configured model accepts.
+    `reasoning_effort` goes through `extra_body` so the pinned SDK does not
+    need an upgrade to send it.
+    """
+    effort = (settings.openai_reasoning_effort or "").strip().lower()
+    if not effort:
+        return {"temperature": temperature}
+    kwargs: dict = {"extra_body": {"reasoning_effort": effort}}
+    if effort == "none":
+        kwargs["temperature"] = temperature
+    return kwargs
+
+
 class _OpenAIClient:
     def __init__(self):
         from openai import OpenAI
@@ -71,7 +89,7 @@ class _OpenAIClient:
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": prompt},
             ],
-            "temperature": 0.3,
+            **_openai_sampling(0.3),
         }
 
         try:
@@ -116,7 +134,7 @@ class _OpenAIClient:
             response = self.client.chat.completions.create(
                 model=settings.openai_model,
                 messages=[{"role": "system", "content": system_prompt}, *messages],
-                temperature=0.7,
+                **_openai_sampling(0.7),
             )
         except (APIConnectionError, APITimeoutError, InternalServerError, RateLimitError) as exc:
             raise TransientError(str(exc)) from exc
