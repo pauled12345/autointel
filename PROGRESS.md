@@ -1,7 +1,7 @@
 # AutoIntel setup progress
 
 Firebase and deploy setup after phases 2-7 were merged into `main`.
-Updated after every step. Last update: 2026-12-14.
+Updated after every step. Last update: 2026-12-23.
 
 ## Steps
 
@@ -49,7 +49,7 @@ Google sign-in on a device fails until these are added.
   All three are committed on that branch, so nothing was lost. The deletions are kept in
   `git stash` ("3 deletions left by interrupted checkout"). Drop that stash after confirming
   the branch is fine.
-- **Unpushed branch:** `fix/production-readiness` (8 commits, up to `ce7da5f`) is still local-only and not on `main`.
+- **Old branch:** `fix/production-readiness` (8 commits, up to `ce7da5f`) was pushed to GitHub on 2026-12-23 as a backup. It is not on `main` and has no PR.
   Its migration `0002_integrity_and_billing` conflicts by number with
   `main`'s `0002_entitlements_and_auth_identities`. Reconcile before merging it.
 - **Flutter SDK checkout:** it showed 33 commits ahead of `origin/stable`. They were Flutter's own
