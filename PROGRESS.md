@@ -35,13 +35,26 @@ Google sign-in on a device fails until these are added.
 ## Next
 
 1. **Verify the test account:** click the link sent to `pauledke2023@gmail.com`, then tap "I've verified" in the app.
-2. **Review and merge `fix/launch-blockers`:** four launch fixes, described under "Code review and launch fixes" below. After merging, deploy to Render and build a new release APK.
-3. **Before launch, smaller fixes from the review:** listed under the same note.
+2. **Car test:** drive with the OBD adapter, using the debug APK from `ui/modern-redesign` (installed 2026-12-23, talks to Render).
+   Check: pairing, Run Full Diagnostic, live gauges, the AI explanation, Service and Fuel logging, and switching cars.
+3. **After the car test:** build a new release APK from `main` for the Play closed test.
 4. **Clean up later:** the analyzer infos and the built-in Kotlin migration listed below.
-5. **Try the new UI:** branch `ui/modern-redesign` (built on `fix/launch-blockers`) restyles every screen with photos,
-   Barlow fonts and gauges. Install a debug APK from it and check it on the phone before merging.
 
 ## Errors and notes
+
+- **Review fixes and new UI, 2026-12-23:** `ui/modern-redesign` holds `fix/launch-blockers`, `main` (PR #7) and the new UI.
+  - `de02e37` fixes all seven smaller items from the review:
+    - Chat sends the newest 40 messages, each cut to 4000 characters, so long chats keep working.
+    - Home, Maintenance and Fuel follow the selected car, with chips to switch cars.
+    - The server stops retrying the AI after 60 s; the app waits 120 s.
+    - Prices use a currency picked in Profile (guessed from the phone's region; otherwise plain numbers).
+    - The API limits text lengths and rejects negative numbers.
+    - On Render, `ENVIRONMENT` defaults to `production`.
+    - Pro is cleared on sign-out and account switch.
+  - Tests: backend `pytest` 153/153; `flutter test` 107/107; `flutter analyze` 0 errors, 0 warnings, 28 infos.
+  - Debug APK built with `API_BASE_URL=https://autointel-api-nh0a.onrender.com` and installed on the S24; it starts without errors.
+    The first debug APK of the day had no `API_BASE_URL`, so it pointed at `127.0.0.1`. Always pass it.
+  - Test count: the "132" asked about was never a mobile count. Mobile had 100 (now 107); the backend had 133 at `486c3d4`, 138 later, and 153 now.
 
 - **Google sign-in works on the phone (2026-12-18).** The native account picker fix from `09d09a0` is confirmed.
 - **Code review and launch fixes, 2026-12-18:** branch `fix/launch-blockers`, 3 commits, not yet pushed.
