@@ -13,7 +13,10 @@ import '../services/obd/live_data_poller.dart';
 import '../services/obd/obd_transport.dart';
 import '../services/obd/pid_parser.dart';
 import '../utils/bluetooth_permissions.dart';
+import '../theme/app_theme.dart';
 import '../utils/severity.dart';
+import '../widgets/gauge.dart';
+import '../widgets/visuals.dart';
 import 'chat_screen.dart';
 import 'paywall_screen.dart';
 
@@ -84,6 +87,10 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   DiagnosticsService? _diagnostics;
   String? _sessionId;
   List<Dtc> _codes = [];
+
+  /// True once the car has been asked for its codes, so an empty list can
+  /// say "none stored" rather than "not read yet".
+  bool _codesRead = false;
   List<PidReading> _live = [];
   late final LiveDataPoller<List<PidReading>> _poller = LiveDataPoller(
     read: () => _diagnostics!.readLiveData(),
@@ -124,6 +131,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       _busy = true;
       _log.clear();
       _codes = [];
+      _codesRead = false;
       _live = [];
       _initialized = false;
       _status = 'Connecting…';
@@ -215,6 +223,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       _initialized = false;
       _status = 'Not connected';
       _codes = [];
+      _codesRead = false;
       _live = [];
     });
   }
@@ -248,7 +257,10 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     try {
       final codes = await service.readFaultCodes();
       final enriched = await _explainCodes(codes);
-      setState(() => _codes = enriched);
+      setState(() {
+        _codes = enriched;
+        _codesRead = true;
+      });
       _append('Read ${enriched.length} fault code(s): ${codes.join(', ')}');
     } catch (error) {
       _append('Read failed: $error');
@@ -367,270 +379,499 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Diagnostics')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _buildAdapterCard(),
-          const SizedBox(height: 12),
-          _buildActionsCard(),
-          const SizedBox(height: 12),
-          _buildFaultCodesCard(),
-          const SizedBox(height: 12),
-          _buildLiveDataCard(),
-          const SizedBox(height: 12),
-          _buildLogCard(),
+      body: CustomScrollView(
+        slivers: [
+          const PhotoSliverAppBar(
+            title: 'Diagnostics',
+            asset: AppImages.engineBelts,
+            expandedHeight: 210,
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            sliver: SliverList.list(
+              children: [
+                _buildAdapterCard(),
+                const SizedBox(height: 12),
+                _buildActionsCard(),
+                const SizedBox(height: 28),
+                _buildFaultCodesCard(),
+                const SizedBox(height: 28),
+                _buildLiveDataCard(),
+                const SizedBox(height: 20),
+                _buildLogCard(),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
+  /// The connection lamp: pulsing amber while working, green once the
+  /// adapter is talking to the car, red when something went wrong.
+  Color get _statusColor {
+    if (_initialized) return AppColors.green;
+    if (_busy) return AppColors.amber;
+    const failures = {
+      'Connection failed',
+      'Permission denied',
+      'No adapter found',
+      'No adapter selected',
+    };
+    return failures.contains(_status) ? AppColors.red : AppColors.muted;
+  }
+
   Widget _buildAdapterCard() {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: ListTile(
-          leading: Icon(
-            _initialized ? Icons.check_circle : Icons.bluetooth,
-            color: _initialized ? Colors.green : theme.colorScheme.primary,
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+      child: Row(
+        children: [
+          StatusLamp(
+            color: _statusColor,
+            size: 12,
+            pulse: _busy && !_initialized,
           ),
-          title: Text(_status),
-          subtitle: const Text('Paired Bluetooth Classic (SPP) ELM327 adapter'),
-          trailing: _initialized
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [...previous, ?current],
+                  ),
+                  child: Text(
+                    _status,
+                    key: ValueKey(_status),
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Paired Bluetooth Classic (SPP) ELM327 adapter',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          _initialized
               ? TextButton(
                   onPressed: _busy ? null : _disconnect,
                   child: const Text('Disconnect'),
                 )
-              : FilledButton(
+              : OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
                   onPressed: _busy ? null : _connectAndInit,
                   child: const Text('Connect & Init'),
                 ),
-        ),
+        ],
       ),
     );
   }
 
   Widget _buildActionsCard() {
     final enabled = _initialized && !_busy;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
+          onPressed: _busy ? null : _runFullDiagnostic,
+          icon: _busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: AppColors.muted,
+                  ),
+                )
+              : const Icon(Icons.play_arrow_rounded),
+          label: const Text('Run Full Diagnostic'),
+        ),
+        const SizedBox(height: 10),
+        Row(
           children: [
-            FilledButton.icon(
-              onPressed: _busy ? null : _runFullDiagnostic,
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Run Full Diagnostic'),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: enabled ? _readCodes : null,
+                icon: const Icon(Icons.manage_search_rounded),
+                label: const Text('Read Codes'),
+              ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: enabled ? _readCodes : null,
-                    icon: const Icon(Icons.search),
-                    label: const Text('Read Codes'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: enabled && _codes.isNotEmpty
-                        ? _clearCodes
-                        : null,
-                    icon: const Icon(Icons.delete_sweep),
-                    label: const Text('Clear Codes'),
-                  ),
-                ),
-              ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: enabled && _codes.isNotEmpty ? _clearCodes : null,
+                icon: const Icon(Icons.cleaning_services_outlined),
+                label: const Text('Clear Codes'),
+              ),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 
   Widget _buildFaultCodesCard() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final theme = Theme.of(context);
+    final Widget content;
+    if (_codes.isNotEmpty) {
+      content = Column(
+        key: ValueKey(_codes.map((c) => c.code).join()),
+        children: [
+          for (final dtc in _codes) ...[
+            _buildCodeTile(dtc),
+            const SizedBox(height: 10),
+          ],
+        ],
+      );
+    } else if (_codesRead) {
+      content = Panel(
+        key: const ValueKey('none'),
+        borderColor: AppColors.green.withValues(alpha: 0.35),
+        child: Row(
           children: [
-            Row(
-              children: [
-                const Icon(Icons.warning_amber),
-                const SizedBox(width: 8),
-                Text(
-                  'Fault Codes (${_codes.length})',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ],
+            const StatusLamp(color: AppColors.green),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                'No fault codes stored. The engine computer has nothing to report.',
+                style: theme.textTheme.bodyMedium,
+              ),
             ),
-            const SizedBox(height: 8),
-            if (_codes.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('No codes loaded. Tap "Read Codes".'),
-              )
-            else
-              ..._codes.map(_buildCodeTile),
           ],
         ),
-      ),
+      );
+    } else {
+      content = Panel(
+        key: const ValueKey('unread'),
+        child: Text(
+          'No codes loaded. Tap "Read Codes".',
+          style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: 'Fault Codes (${_codes.length})',
+          trailing: _codes.isEmpty ? null : _worstSeverityChip(),
+        ),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 280),
+          switchInCurve: Curves.easeOutCubic,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SizeTransition(sizeFactor: animation, child: child),
+          ),
+          child: content,
+        ),
+      ],
+    );
+  }
+
+  /// The most serious code sets the overall verdict, like the worst lamp on
+  /// a dashboard.
+  Widget _worstSeverityChip() {
+    const order = ['critical', 'high', 'medium', 'low'];
+    int rank(String s) {
+      final i = order.indexOf(s);
+      return i < 0 ? order.length : i;
+    }
+
+    final worst = _codes
+        .map((c) => c.severity.toLowerCase())
+        .reduce((a, b) => rank(a) <= rank(b) ? a : b);
+    final label = switch (worst) {
+      'critical' || 'high' => 'Get it checked soon',
+      'medium' => 'Check when you can',
+      _ => 'Minor',
+    };
+    final color = _severityColor(worst);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        StatusLamp(color: color, size: 8),
+        const SizedBox(width: 8),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildCodeTile(Dtc dtc) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: CircleAvatar(
-        backgroundColor: _severityColor(dtc.severity),
-        child: Text(
-          dtc.code.substring(0, 1),
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
+    final theme = Theme.of(context);
+    final color = _severityColor(dtc.severity);
+    return PressScale(
+      semanticLabel: '${dtc.code}, ${dtc.severity} severity. Show explanation',
+      onTap: () => _showExplanation(dtc),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.panel,
+          borderRadius: BorderRadius.circular(AppRadii.panel),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        child: ExcludeSemantics(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          dtc.code,
+                          style: AppText.readout.copyWith(fontSize: 30),
+                        ),
+                        const SizedBox(width: 12),
+                        StatusLamp(color: color, size: 9),
+                        const SizedBox(width: 6),
+                        Text(
+                          _capitalize(dtc.severity),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: color,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      dtc.explanation ?? dtc.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: AppColors.text.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.muted,
+                ),
+              ),
+            ],
           ),
         ),
       ),
-      title: Text(
-        dtc.code,
-        style: const TextStyle(fontWeight: FontWeight.bold),
-      ),
-      subtitle: Text(
-        dtc.explanation ?? dtc.description,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: Chip(
-        label: Text(dtc.severity),
-        backgroundColor: _severityColor(dtc.severity).withOpacity(0.2),
-      ),
-      onTap: () => _showExplanation(dtc),
     );
   }
 
   void _showExplanation(Dtc dtc) {
     final diagnosis = dtc.diagnosis;
-    showDialog<void>(
+    final theme = Theme.of(context);
+    showModalBottomSheet<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.8,
+        minChildSize: 0.4,
+        maxChildSize: 0.95,
+        builder: (context, scroll) => Column(
           children: [
-            const Icon(Icons.auto_awesome),
-            const SizedBox(width: 8),
-            Expanded(child: Text('AI · ${dtc.code}')),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+            Expanded(
+              child: ListView(
+                controller: scroll,
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
                 children: [
-                  _severityBadge(dtc.severity),
-                  if (diagnosis != null) _confidenceBadge(diagnosis),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _sectionTitle(context, 'What it means'),
-              Text(
-                diagnosis?.plainExplanation.isNotEmpty == true
-                    ? diagnosis!.plainExplanation
-                    : (dtc.description.isNotEmpty
-                          ? dtc.description
-                          : 'No explanation available.'),
-              ),
-              if (diagnosis != null && diagnosis.symptoms.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _sectionTitle(context, 'Symptoms'),
-                ...diagnosis.symptoms.map(_bullet),
-              ],
-              if (diagnosis != null && diagnosis.likelyCauses.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _sectionTitle(context, 'Likely causes'),
-                ...diagnosis.likelyCauses.map(_bullet),
-              ],
-              if (diagnosis != null &&
-                  diagnosis.recommendedAction.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _sectionTitle(context, 'What to do'),
-                Text(diagnosis.recommendedAction),
-              ],
-              if (diagnosis != null) ...[
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    Chip(
-                      label: Text(
-                        'Difficulty: ${_capitalize(diagnosis.repairDifficulty)}',
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: AppColors.amber,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'AI explanation',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: AppColors.amber,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(dtc.code, style: AppText.readout.copyWith(fontSize: 52)),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _severityBadge(dtc.severity),
+                      if (diagnosis != null) _confidenceBadge(diagnosis),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  _sectionTitle(context, 'What it means'),
+                  Text(
+                    diagnosis?.plainExplanation.isNotEmpty == true
+                        ? diagnosis!.plainExplanation
+                        : (dtc.description.isNotEmpty
+                              ? dtc.description
+                              : 'No explanation available.'),
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  if (diagnosis != null && diagnosis.symptoms.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    _sectionTitle(context, 'Symptoms'),
+                    ...diagnosis.symptoms.map(_bullet),
+                  ],
+                  if (diagnosis != null &&
+                      diagnosis.likelyCauses.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    _sectionTitle(context, 'Likely causes'),
+                    ...diagnosis.likelyCauses.map(_bullet),
+                  ],
+                  if (diagnosis != null &&
+                      diagnosis.recommendedAction.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    _sectionTitle(context, 'What to do'),
+                    Panel(
+                      color: AppColors.amber.withValues(alpha: 0.08),
+                      borderColor: AppColors.amber.withValues(alpha: 0.3),
+                      child: Text(
+                        diagnosis.recommendedAction,
+                        style: theme.textTheme.bodyLarge,
                       ),
                     ),
-                    if (diagnosis.estimatedCost.isNotEmpty)
-                      Chip(
-                        label: Text('Est. cost: ${diagnosis.estimatedCost}'),
+                  ],
+                  if (diagnosis != null) ...[
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _factTile(
+                            'Difficulty',
+                            _capitalize(diagnosis.repairDifficulty),
+                          ),
+                        ),
+                        if (diagnosis.estimatedCost.isNotEmpty) ...[
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _factTile(
+                              'Est. cost',
+                              diagnosis.estimatedCost,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                  if (diagnosis != null) ...[
+                    const SizedBox(height: 20),
+                    _sourcesSection(context, diagnosis),
+                  ],
+                  if (diagnosis?.limitMessage != null) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      '${diagnosis!.limitMessage} This is the verified database answer.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                  if (diagnosis != null && diagnosis.isFree) ...[
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.auto_awesome_rounded),
+                      label: const Text('Explain this for my car (Pro)'),
+                      onPressed: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          this.context,
+                          MaterialPageRoute(
+                            builder: (_) => const PaywallScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  _disclaimerNote(context),
+                ],
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Close'),
                       ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 2,
+                      child: FilledButton.icon(
+                        icon: const Icon(Icons.forum_outlined),
+                        onPressed: () {
+                          Navigator.pop(context);
+                          Navigator.push(
+                            this.context,
+                            MaterialPageRoute(
+                              builder: (_) => ChatScreen(
+                                initialPrompt:
+                                    'I just got fault code ${dtc.code}. Can you tell me more about it and what I should do?',
+                              ),
+                            ),
+                          );
+                        },
+                        label: const Text('Discuss with AI'),
+                      ),
+                    ),
                   ],
                 ),
-              ],
-              if (diagnosis != null) ...[
-                const SizedBox(height: 16),
-                _sourcesSection(context, diagnosis),
-              ],
-              if (diagnosis?.limitMessage != null) ...[
-                const SizedBox(height: 16),
-                Text(
-                  '${diagnosis!.limitMessage} This is the verified database answer.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-              if (diagnosis != null && diagnosis.isFree) ...[
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.auto_awesome),
-                  label: const Text('Explain this for my car (Pro)'),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      this.context,
-                      MaterialPageRoute(builder: (_) => const PaywallScreen()),
-                    );
-                  },
-                ),
-              ],
-              const SizedBox(height: 16),
-              _disclaimerNote(context),
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.push(
-                this.context,
-                MaterialPageRoute(
-                  builder: (_) => ChatScreen(
-                    initialPrompt:
-                        'I just got fault code ${dtc.code}. Can you tell me more about it and what I should do?',
-                  ),
-                ),
-              );
-            },
-            child: const Text('Discuss with AI'),
+      ),
+    );
+  }
+
+  Widget _factTile(String label, String value) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.raised,
+        borderRadius: BorderRadius.circular(AppRadii.control),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
+          const SizedBox(height: 2),
+          Text(value, style: theme.textTheme.titleMedium),
         ],
       ),
     );
@@ -639,14 +880,21 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   Widget _severityBadge(String severity) {
     final color = _severityColor(severity);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.2),
+        color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        'Severity: ${severity.toUpperCase()}',
-        style: TextStyle(color: color, fontWeight: FontWeight.bold),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          StatusLamp(color: color, size: 8),
+          const SizedBox(width: 8),
+          Text(
+            'Severity: ${_capitalize(severity)}',
+            style: TextStyle(color: color, fontWeight: FontWeight.w700),
+          ),
+        ],
       ),
     );
   }
@@ -659,25 +907,33 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       IconData icon,
       String label,
     ) = switch (diagnosis.confidence) {
-      'high' => (Colors.green, Icons.verified, 'Verified · high confidence'),
-      'medium' => (
-        Colors.blue,
-        Icons.fact_check,
-        'Verified · medium confidence',
+      'high' => (
+        AppColors.green,
+        Icons.verified_rounded,
+        'Verified, high confidence',
       ),
-      _ => (Colors.grey, Icons.help_outline, 'Unverified · low confidence'),
+      'medium' => (
+        AppColors.blue,
+        Icons.fact_check_outlined,
+        'Verified, medium confidence',
+      ),
+      _ => (
+        AppColors.muted,
+        Icons.help_outline_rounded,
+        'Unverified, low confidence',
+      ),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
+        color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 4),
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 6),
           Text(
             label,
             style: TextStyle(color: color, fontWeight: FontWeight.w600),
@@ -688,7 +944,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   }
 
   Widget _sourcesSection(BuildContext context, AiDiagnosis diagnosis) {
-    final muted = Theme.of(context).textTheme.bodySmall;
+    final muted = Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: AppColors.muted);
     if (!diagnosis.isGrounded) {
       return Text(
         'Not checked against the AutoIntel fault-code database. '
@@ -702,7 +960,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         _sectionTitle(context, 'Sources'),
         ...diagnosis.sources.map(
           (s) => Padding(
-            padding: const EdgeInsets.only(bottom: 2),
+            padding: const EdgeInsets.only(bottom: 4),
             child: Text('[${s.id}] ${s.citation}', style: muted),
           ),
         ),
@@ -712,24 +970,29 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
 
   Widget _sectionTitle(BuildContext context, String text) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Text(
-        text,
-        style: Theme.of(
-          context,
-        ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-      ),
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
     );
   }
 
   Widget _bullet(String text) {
     return Padding(
-      padding: const EdgeInsets.only(left: 8, bottom: 4),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('•  '),
-          Expanded(child: Text(text)),
+          Container(
+            width: 6,
+            height: 6,
+            margin: const EdgeInsets.only(top: 9, right: 12, left: 2),
+            decoration: const BoxDecoration(
+              color: AppColors.amber,
+              shape: BoxShape.circle,
+            ),
+          ),
+          Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
+          ),
         ],
       ),
     );
@@ -740,19 +1003,17 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          Icons.info_outline,
+        const Icon(
+          Icons.info_outline_rounded,
           size: 16,
-          color: theme.colorScheme.onSurfaceVariant,
+          color: AppColors.muted,
         ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            'AI-generated guidance — not a substitute for a professional '
+            'AI-generated guidance, not a substitute for a professional '
             'mechanic. Verify before acting.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
           ),
         ),
       ],
@@ -763,66 +1024,106 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
   Widget _buildLiveDataCard() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.speed),
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: 'Live Data',
+          padding: const EdgeInsets.fromLTRB(4, 0, 0, 6),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_polling) ...[
+                const StatusLamp(color: AppColors.green, size: 8),
                 const SizedBox(width: 8),
                 Text(
-                  'Live Data',
-                  style: Theme.of(context).textTheme.titleMedium,
+                  'Streaming',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.green,
+                  ),
                 ),
-                const Spacer(),
-                Switch(
-                  value: _polling,
-                  onChanged: _initialized ? _togglePolling : null,
-                ),
+                const SizedBox(width: 4),
               ],
-            ),
-            const SizedBox(height: 8),
-            if (_live.isEmpty)
-              const Text('No live data. Enable polling or refresh.')
-            else
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.7,
-                children: _live.map(_buildStatTile).toList(),
+              Switch(
+                value: _polling,
+                onChanged: _initialized ? _togglePolling : null,
               ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: (_initialized && !_busy) ? _refreshLive : null,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Refresh'),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+        if (_live.isEmpty)
+          Panel(
+            child: Text(
+              'No live data. Enable polling or refresh.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.muted,
+              ),
+            ),
+          )
+        else
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.95,
+            children: [
+              for (final r in _live)
+                LiveGauge(
+                  key: ValueKey(r.spec.pid),
+                  label: r.spec.name,
+                  unit: r.spec.unit,
+                  value: r.value,
+                  max: _maxFor(r.spec.pid),
+                  decimals: r.spec.pid == '010C' ? 0 : 1,
+                  warnAt: _warnFor(r.spec.pid),
+                  // New gauges (first data after connecting) do the
+                  // ignition sweep; later readings just move the arc.
+                  sweep: true,
+                ),
+            ],
+          ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: (_initialized && !_busy) ? _refreshLive : null,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Refresh'),
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildLogCard() {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Panel(
+      padding: EdgeInsets.zero,
+      child: Theme(
+        data: theme.copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          shape: const RoundedRectangleBorder(),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+          leading: const Icon(Icons.terminal_rounded, color: AppColors.muted),
+          title: Text('AT log', style: theme.textTheme.titleSmall),
+          subtitle: Text(
+            _log.isEmpty
+                ? 'Adapter commands and replies'
+                : '${_log.length} lines',
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+          ),
           children: [
-            Text('AT log', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 140,
+            Container(
+              height: 180,
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.ink,
+                borderRadius: BorderRadius.circular(AppRadii.control),
+              ),
               child: _log.isEmpty
                   ? const Center(child: Text('Log will appear here…'))
                   : ListView.builder(
@@ -832,47 +1133,14 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                         style: const TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 12,
+                          height: 1.5,
+                          color: AppColors.muted,
                         ),
                       ),
                     ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildStatTile(PidReading reading) {
-    final theme = Theme.of(context);
-    final spec = reading.spec;
-    final max = _maxFor(spec.pid);
-    final fraction = max == 0 ? 0.0 : (reading.value / max).clamp(0.0, 1.0);
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(spec.name, style: theme.textTheme.bodySmall),
-          Text(
-            '${reading.value.toStringAsFixed(spec.pid == '010C' ? 0 : 1)} ${spec.unit}',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: fraction,
-              minHeight: 6,
-              backgroundColor: theme.colorScheme.surface,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -897,6 +1165,13 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         return 0;
     }
   }
+
+  /// Where a reading turns red: near the rev limit, or an engine running hot.
+  double? _warnFor(String pid) => switch (pid) {
+    '010C' => 6000,
+    '0105' => 108,
+    _ => null,
+  };
 
   Color _severityColor(String severity) => severityColor(severity);
 }

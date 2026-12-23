@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'visuals.dart';
+
 /// Shown in place of a list while it loads: the server may be waking up.
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
@@ -11,11 +13,21 @@ class LoadingView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(),
-          const SizedBox(height: 16),
+          const SizedBox(
+            width: 36,
+            height: 36,
+            child: CircularProgressIndicator(
+              strokeWidth: 3,
+              strokeCap: StrokeCap.round,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text('Loading…', style: theme.textTheme.titleSmall),
+          const SizedBox(height: 4),
           Text(
-            'Loading…',
-            style: theme.textTheme.bodyMedium?.copyWith(
+            'The first load after a quiet spell can take up to a minute.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
@@ -39,31 +51,17 @@ class LoadErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.cloud_off,
-              size: 56,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
-            ),
-          ],
+      child: SingleChildScrollView(
+        child: EmptyState(
+          icon: Icons.cloud_off_rounded,
+          title: "Couldn't reach AutoIntel",
+          message: message,
+          action: FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Retry'),
+          ),
         ),
       ),
     );

@@ -198,7 +198,7 @@ void main() {
       repo.up = true;
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
-      expect(find.text('Toyota Fielder · 2012'), findsOneWidget);
+      expect(find.text('Toyota Fielder'), findsOneWidget);
     });
 
     testWidgets('a failed save keeps the dialog open with what was typed', (

@@ -5,7 +5,9 @@ import '../models/maintenance_log.dart';
 import '../providers/vehicle_provider.dart';
 import '../services/data_repository.dart';
 import '../utils/format.dart';
+import '../theme/app_theme.dart';
 import '../widgets/load_state.dart';
+import '../widgets/visuals.dart';
 
 class MaintenanceScreen extends StatefulWidget {
   /// Injectable data layer (for tests). Defaults to a real [DataRepository].
@@ -87,86 +89,183 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
 
   Widget _buildBody(ThemeData theme) {
     if (_logs.isNotEmpty) return _buildList(theme);
-    if (_loading) return const LoadingView();
-    final vehicleId = _loadedForVehicleId;
-    if (_loadError != null && vehicleId != null) {
-      return LoadErrorView(
-        message: _loadError!,
-        onRetry: () => _retry(vehicleId),
+    if (_loading) {
+      return const SliverFillRemaining(
+        hasScrollBody: false,
+        child: LoadingView(),
       );
     }
-    return const _EmptyState();
+    final vehicleId = _loadedForVehicleId;
+    if (_loadError != null && vehicleId != null) {
+      return SliverFillRemaining(
+        hasScrollBody: false,
+        child: LoadErrorView(
+          message: _loadError!,
+          onRetry: () => _retry(vehicleId),
+        ),
+      );
+    }
+    return const SliverFillRemaining(
+      hasScrollBody: false,
+      child: _EmptyState(),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Maintenance'),
-        actions: [
-          IconButton(
-            onPressed: _loadedForVehicleId == null ? null : _showAddService,
-            icon: const Icon(Icons.add),
-            tooltip: 'Log Service',
+      body: CustomScrollView(
+        slivers: [
+          PhotoSliverAppBar(
+            title: 'Maintenance',
+            asset: AppImages.mechanicOil,
+            alignment: const Alignment(0.3, -0.2),
+            caption: _logs.isEmpty
+                ? null
+                : Text(
+                    _logs.length == 1
+                        ? '1 service logged'
+                        : '${_logs.length} services logged',
+                  ),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: GlassIconButton(
+                  onPressed: _loadedForVehicleId == null
+                      ? null
+                      : _showAddService,
+                  icon: const Icon(Icons.add_rounded),
+                  tooltip: 'Log Service',
+                ),
+              ),
+            ],
           ),
+          _buildBody(theme),
         ],
       ),
-      body: _buildBody(theme),
     );
   }
 
   Widget _buildList(ThemeData theme) {
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: _logs.length,
-      itemBuilder: (context, index) {
-        final log = _logs[index];
-        final detail = log.notes == null || log.notes!.isEmpty
-            ? '${formatDate(log.date)} · ${formatKm(log.mileageKm)}'
-            : '${formatDate(log.date)} · ${formatKm(log.mileageKm)}\n${log.notes}';
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
-            leading: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: (log.done ? Colors.green : Colors.orange).withOpacity(
-                  0.15,
-                ),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                log.done ? Icons.check_circle : Icons.schedule,
-                color: log.done ? Colors.green : Colors.orange,
-              ),
-            ),
-            title: Text(
-              log.title,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text(detail),
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+    final spent = _logs.fold<double>(0, (sum, l) => sum + l.cost);
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+      sliver: SliverList.list(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 20),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(formatMoney(log.cost), style: theme.textTheme.titleSmall),
-                const SizedBox(height: 2),
-                Text(
-                  log.done ? 'Done' : 'Scheduled',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: log.done ? Colors.green : Colors.orange,
+                Text(formatMoney(spent), style: AppText.readout),
+                const SizedBox(width: 10),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Text(
+                    'spent on this car',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.muted,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-        );
-      },
+          for (var i = 0; i < _logs.length; i++)
+            _TimelineEntry(log: _logs[i], isLast: i == _logs.length - 1),
+        ],
+      ),
+    );
+  }
+}
+
+/// One service on the timeline: a lamp on the rail (green when done, amber
+/// when it's still to come) and the details beside it.
+class _TimelineEntry extends StatelessWidget {
+  final MaintenanceLog log;
+  final bool isLast;
+
+  const _TimelineEntry({required this.log, required this.isLast});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final lamp = log.done ? AppColors.green : AppColors.amber;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 28,
+            child: Column(
+              children: [
+                const SizedBox(height: 22),
+                StatusLamp(color: lamp, size: 11),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.only(top: 6),
+                      color: AppColors.line,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Panel(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(log.title, style: theme.textTheme.titleMedium),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${formatDate(log.date)}, at ${formatKm(log.mileageKm)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          if (log.notes != null && log.notes!.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(log.notes!, style: theme.textTheme.bodyMedium),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          formatMoney(log.cost),
+                          style: AppText.readout.copyWith(fontSize: 22),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          log.done ? 'Done' : 'Scheduled',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: lamp,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -176,26 +275,11 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.build_outlined,
-            size: 64,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 16),
-          Text('No service history yet', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Text(
-            'Log your first service to start tracking maintenance.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
+    return const Center(
+      child: EmptyState(
+        icon: Icons.build_outlined,
+        title: 'No service history yet',
+        message: 'Log your first service to start tracking maintenance.',
       ),
     );
   }
@@ -248,9 +332,10 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          spacing: 12,
           children: [
             DropdownButtonFormField<String>(
-              value: _type,
+              initialValue: _type,
               decoration: const InputDecoration(labelText: 'Service type'),
               items: _types.entries
                   .map(
@@ -276,9 +361,11 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
               decoration: const InputDecoration(labelText: 'Notes (optional)'),
             ),
             ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+              tileColor: AppColors.raised,
+              leading: const Icon(Icons.event_rounded),
               title: Text('Date: ${formatDate(_date)}'),
+              trailing: const Icon(Icons.edit_calendar_rounded, size: 20),
               onTap: _saving ? null : _pickDate,
             ),
             SaveStatus(saving: _saving, error: _error),

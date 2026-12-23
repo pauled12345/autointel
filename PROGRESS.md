@@ -37,6 +37,8 @@ Google sign-in on a device fails until these are added.
 1. **Verify the test account:** click the link sent to `pauledke2023@gmail.com`, then tap "I've verified" in the app.
 2. **Install and test Google sign-in:** install a release APK with the native Google sign-in fix and try it on the phone.
 3. **Clean up later:** the analyzer infos and the built-in Kotlin migration listed below.
+4. **Try the new UI:** branch `ui/modern-redesign` (built on `fix/launch-blockers`) restyles every screen with photos,
+   Barlow fonts and gauges. Install a debug APK from it and check it on the phone before merging.
 
 ## Errors and notes
 

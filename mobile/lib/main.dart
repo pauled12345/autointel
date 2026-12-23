@@ -1,5 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app.dart';
 import 'firebase_options.dart';
@@ -13,9 +15,21 @@ import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerAssetLicenses();
+  // Photos run under the status bar, so let them show through it.
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: AppColors.panel,
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
 
   try {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
   } catch (e) {
     runApp(FirebaseSetupErrorApp(error: e));
     return;
@@ -49,12 +63,14 @@ Future<void> main() async {
   // Purchases made while the app was closed arrive on this stream.
   BillingService.instance.start();
 
-  runApp(AutoIntelApp(
-    authService: authService,
-    vehicleProvider: vehicleProvider,
-    notificationProvider: notificationProvider,
-    beforeSignOut: pushService.disable,
-  ));
+  runApp(
+    AutoIntelApp(
+      authService: authService,
+      vehicleProvider: vehicleProvider,
+      notificationProvider: notificationProvider,
+      beforeSignOut: pushService.disable,
+    ),
+  );
 }
 
 /// Shown when the build has no Firebase configuration, instead of a crash.
@@ -78,7 +94,10 @@ class FirebaseSetupErrorApp extends StatelessWidget {
               children: [
                 const Icon(Icons.cloud_off, size: 40),
                 const SizedBox(height: 16),
-                Text('Sign-in is not set up', style: Theme.of(context).textTheme.headlineSmall),
+                Text(
+                  'Sign-in is not set up',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
                 const SizedBox(height: 8),
                 const Text(
                   'This build has no Firebase configuration. Run `flutterfire configure` '
@@ -93,4 +112,18 @@ class FirebaseSetupErrorApp extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lists the bundled fonts (SIL Open Font License, which asks for its text to
+/// travel with the fonts) and the photo credits on the app's licences page.
+void registerAssetLicenses() {
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'Barlow',
+      'Barlow Condensed',
+    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    yield LicenseEntryWithLineBreaks([
+      'Photos',
+    ], await rootBundle.loadString('assets/images/CREDITS.md'));
+  });
 }
