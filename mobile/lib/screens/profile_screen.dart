@@ -6,6 +6,7 @@ import '../providers/auth_provider.dart';
 import '../providers/notification_provider.dart';
 import '../services/billing_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency.dart';
 import '../widgets/visuals.dart';
 import 'paywall_screen.dart';
 
@@ -191,6 +192,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
               },
             ),
             const SizedBox(height: 28),
+            const SectionHeader(title: 'Prices'),
+            Panel(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: ValueListenableBuilder<String?>(
+                valueListenable: AppCurrency.code,
+                builder: (context, code, _) => ListTile(
+                  leading: const Icon(Icons.payments_outlined),
+                  title: const Text('Currency'),
+                  subtitle: Text(AppCurrency.label(code)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _pickCurrency(context, code),
+                ),
+              ),
+            ),
+            const SizedBox(height: 28),
             const SectionHeader(title: 'Safety & Legal'),
             Panel(
               padding: const EdgeInsets.symmetric(vertical: 6),
@@ -369,6 +385,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } else if (auth.error != null) {
       messenger.showSnackBar(SnackBar(content: Text(auth.error!)));
     }
+  }
+
+  Future<void> _pickCurrency(BuildContext context, String? current) async {
+    final options = <String?>[...AppCurrency.choices.keys, null];
+    // A record, so "Plain numbers" (null) and "dismissed" stay different.
+    final picked = await showModalBottomSheet<({String? code})>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          children: [
+            for (final code in options)
+              ListTile(
+                title: Text(AppCurrency.label(code)),
+                trailing: code == current
+                    ? const Icon(Icons.check_rounded, color: AppColors.amber)
+                    : null,
+                onTap: () => Navigator.pop(context, (code: code)),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null) await AppCurrency.set(picked.code);
   }
 
   void _showDisclaimer(BuildContext context) {

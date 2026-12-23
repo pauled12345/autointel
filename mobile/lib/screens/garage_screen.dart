@@ -191,13 +191,17 @@ class _VehicleCard extends StatelessWidget {
         : '${vehicle.year} ${vehicle.make} ${vehicle.model}';
     return PressScale(
       semanticLabel: '$name, $detail. Run a diagnostic',
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              DiagnosticsScreen(vehicleId: vehicle.id, autoRun: true),
-        ),
-      ),
+      onTap: () {
+        // The car you scan is the one Home, Maintenance and Fuel then show.
+        context.read<VehicleProvider>().select(vehicle.id);
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                DiagnosticsScreen(vehicleId: vehicle.id, autoRun: true),
+          ),
+        );
+      },
       child: Container(
         height: 124,
         decoration: BoxDecoration(

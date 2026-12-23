@@ -18,6 +18,25 @@ class VehicleProvider extends ChangeNotifier {
 
   List<Vehicle> get vehicles => List.unmodifiable(_vehicles);
 
+  String? _selectedId;
+
+  /// The car Home, Maintenance and Fuel show: the one last picked, else the
+  /// first. Null when there are no cars.
+  Vehicle? get selected {
+    if (_vehicles.isEmpty) return null;
+    for (final v in _vehicles) {
+      if (v.id == _selectedId) return v;
+    }
+    return _vehicles.first;
+  }
+
+  /// Makes the car with [id] the one the app shows.
+  void select(String id) {
+    if (id == _selectedId) return;
+    _selectedId = id;
+    notifyListeners();
+  }
+
   /// True while the list is being fetched (a sleeping server can take a
   /// minute), so screens don't claim "no cars yet" in the meantime.
   bool get loading => _loading;
@@ -50,6 +69,7 @@ class VehicleProvider extends ChangeNotifier {
   void setVehicles(List<Vehicle> vehicles) {
     _generation++;
     _vehicles = vehicles;
+    _selectedId = null;
     _loading = false;
     _loadError = null;
     notifyListeners();

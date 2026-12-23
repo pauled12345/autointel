@@ -6,6 +6,7 @@ import '../providers/notification_provider.dart';
 import '../providers/vehicle_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/load_state.dart';
+import '../widgets/vehicle_switcher.dart';
 import '../widgets/visuals.dart';
 import 'chat_screen.dart';
 import 'connection_screen.dart';
@@ -54,11 +55,14 @@ class DashboardScreen extends StatelessWidget {
       );
     }
 
-    final vehicle = vehicles.first;
+    final vehicle = vehicleProvider.selected!;
     return Scaffold(
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: _VehicleHero(vehicle: vehicle)),
+          const SliverToBoxAdapter(
+            child: VehicleSwitcher(padding: EdgeInsets.fromLTRB(20, 20, 20, 0)),
+          ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
             sliver: SliverToBoxAdapter(

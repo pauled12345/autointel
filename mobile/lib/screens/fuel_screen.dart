@@ -7,7 +7,9 @@ import '../providers/vehicle_provider.dart';
 import '../services/data_repository.dart';
 import '../utils/format.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency.dart';
 import '../widgets/load_state.dart';
+import '../widgets/vehicle_switcher.dart';
 import '../widgets/visuals.dart';
 
 class FuelScreen extends StatefulWidget {
@@ -22,6 +24,21 @@ class FuelScreen extends StatefulWidget {
 
 class _FuelScreenState extends State<FuelScreen> {
   late final DataRepository _repo = widget.repository ?? DataRepository();
+
+  @override
+  void initState() {
+    super.initState();
+    AppCurrency.code.addListener(_onCurrency);
+  }
+
+  @override
+  void dispose() {
+    AppCurrency.code.removeListener(_onCurrency);
+    super.dispose();
+  }
+
+  // Prices are formatted while building, so redraw when the currency changes.
+  void _onCurrency() => setState(() {});
   List<FuelLog> _logs = [];
   String? _loadedForVehicleId;
   bool _loading = false;
@@ -30,10 +47,11 @@ class _FuelScreenState extends State<FuelScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final vehicles = context.watch<VehicleProvider>().vehicles;
-    final id = vehicles.isNotEmpty ? vehicles.first.id : null;
+    final id = context.watch<VehicleProvider>().selected?.id;
     if (id != null && id != _loadedForVehicleId) {
       _loadedForVehicleId = id;
+      // Another car: don't show the last one's entries while this loads.
+      _logs = [];
       _fetch(id);
     }
   }
@@ -53,7 +71,9 @@ class _FuelScreenState extends State<FuelScreen> {
         setState(() => _loadError = e.message);
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && vehicleId == _loadedForVehicleId) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -125,6 +145,9 @@ class _FuelScreenState extends State<FuelScreen> {
                 ),
               ),
             ],
+          ),
+          const SliverToBoxAdapter(
+            child: VehicleSwitcher(padding: EdgeInsets.fromLTRB(16, 16, 16, 0)),
           ),
           if (placeholder != null)
             SliverFillRemaining(

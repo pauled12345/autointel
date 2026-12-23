@@ -27,6 +27,9 @@ class BillingService extends ChangeNotifier {
   bool _busy = false;
   String? _message;
 
+  /// Bumped by [reset], so a plan fetched for the previous account is dropped.
+  int _generation = 0;
+
   bool get isPro => _plan == 'pro';
   ProductDetails? get product => _product;
   bool get storeAvailable => _storeAvailable;
@@ -42,10 +45,22 @@ class BillingService extends ChangeNotifier {
     );
   }
 
+  /// Forgets the plan, on sign-out or before another account loads, so one
+  /// account's Pro never shows for the next.
+  void reset() {
+    _generation++;
+    _plan = 'free';
+    _message = null;
+    notifyListeners();
+  }
+
   /// Reads the plan from the server, and the price from Google Play.
   Future<void> refresh() async {
+    final generation = _generation;
     try {
-      _plan = (await _api.getPlan())['plan'] as String? ?? 'free';
+      final plan = (await _api.getPlan())['plan'] as String? ?? 'free';
+      if (generation != _generation) return;
+      _plan = plan;
     } catch (_) {
       // Offline: keep the last known plan rather than locking the user out.
     }

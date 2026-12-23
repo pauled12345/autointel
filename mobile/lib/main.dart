@@ -12,6 +12,7 @@ import 'services/billing_service.dart';
 import 'services/firebase_auth_service.dart';
 import 'services/push_service.dart';
 import 'theme/app_theme.dart';
+import 'utils/currency.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,15 +51,20 @@ Future<void> main() async {
     if (ready && loadedFor != user.id) {
       loadedFor = user.id;
       vehicleProvider.load();
-      BillingService.instance.refresh();
+      BillingService.instance
+        ..reset()
+        ..refresh();
       notificationProvider.refresh();
       pushService.enable();
     } else if (!ready && loadedFor != null) {
       loadedFor = null;
       vehicleProvider.setVehicles([]);
+      BillingService.instance.reset();
       notificationProvider.clear();
     }
   });
+
+  await AppCurrency.load();
 
   // Purchases made while the app was closed arrive on this stream.
   BillingService.instance.start();

@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../models/fuel_log.dart';
+import 'currency.dart';
 
 final DateFormat _dateFmt = DateFormat('MMM d, yyyy');
 final NumberFormat _kmFmt = NumberFormat('#,##0');
@@ -9,7 +10,8 @@ String formatDate(DateTime d) => _dateFmt.format(d);
 
 String formatKm(int km) => '${_kmFmt.format(km)} km';
 
-String formatMoney(double v) => '\$${v.toStringAsFixed(2)}';
+/// [v] in the driver's currency (see [AppCurrency]).
+String formatMoney(double v) => AppCurrency.format(v);
 
 /// Average fuel economy in km/l computed from consecutive fill-ups. Each fill's
 /// economy is the distance driven since the previous fill divided by the litres

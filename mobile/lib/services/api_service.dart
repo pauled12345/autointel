@@ -37,50 +37,58 @@ class ApiService {
   final Dio _dio;
 
   ApiService({String baseUrl = ApiConfig.baseUrl, Dio? dio})
-      : _dio = dio ??
-            Dio(BaseOptions(
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
               baseUrl: baseUrl,
               // Render's free tier sleeps after 15 min idle and takes 30-60 s to
               // wake; an AI diagnosis can take ~10 s. Shorter limits made the
-              // first request of the day fail.
+              // first request of the day fail. The server stops retrying the
+              // AI after 60 s, so wake-up plus a slow answer fits in 120 s.
               connectTimeout: const Duration(seconds: 30),
-              receiveTimeout: const Duration(seconds: 75),
-            )) {
-    _dio.interceptors.add(InterceptorsWrapper(
-      onRequest: (options, handler) async {
-        // A retry already carries the refreshed token; keep it.
-        if (options.extra['retried'] == true) return handler.next(options);
-        final token = await tokenProvider?.call(forceRefresh: false);
-        if (token != null) options.headers['Authorization'] = 'Bearer $token';
-        handler.next(options);
-      },
-      onError: (error, handler) async {
-        // Firebase tokens last an hour; if the API says ours is stale, get a
-        // fresh one and try once more before giving up.
-        final request = error.requestOptions;
-        if (error.response?.statusCode != 401 ||
-            request.extra['retried'] == true ||
-            tokenProvider == null) {
-          return handler.next(error);
-        }
-        final token = await tokenProvider!(forceRefresh: true);
-        if (token == null) return handler.next(error);
-        request.extra['retried'] = true;
-        request.headers['Authorization'] = 'Bearer $token';
-        try {
-          handler.resolve(await _dio.fetch(request));
-        } on DioException catch (retryError) {
-          handler.next(retryError);
-        }
-      },
-    ));
+              receiveTimeout: const Duration(seconds: 120),
+            ),
+          ) {
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          // A retry already carries the refreshed token; keep it.
+          if (options.extra['retried'] == true) return handler.next(options);
+          final token = await tokenProvider?.call(forceRefresh: false);
+          if (token != null) options.headers['Authorization'] = 'Bearer $token';
+          handler.next(options);
+        },
+        onError: (error, handler) async {
+          // Firebase tokens last an hour; if the API says ours is stale, get a
+          // fresh one and try once more before giving up.
+          final request = error.requestOptions;
+          if (error.response?.statusCode != 401 ||
+              request.extra['retried'] == true ||
+              tokenProvider == null) {
+            return handler.next(error);
+          }
+          final token = await tokenProvider!(forceRefresh: true);
+          if (token == null) return handler.next(error);
+          request.extra['retried'] = true;
+          request.headers['Authorization'] = 'Bearer $token';
+          try {
+            handler.resolve(await _dio.fetch(request));
+          } on DioException catch (retryError) {
+            handler.next(retryError);
+          }
+        },
+      ),
+    );
   }
 
   /// A message safe to show for an API failure: the server's own `detail`
   /// when it sent one, otherwise a plain description of what went wrong.
   static String describeError(DioException e, {required String fallback}) {
     final data = e.response?.data;
-    if (data is Map && data['detail'] is String && (data['detail'] as String).trim().isNotEmpty) {
+    if (data is Map &&
+        data['detail'] is String &&
+        (data['detail'] as String).trim().isNotEmpty) {
       return (data['detail'] as String).trim();
     }
     switch (e.type) {
@@ -119,19 +127,21 @@ class ApiService {
   }
 
   Future<MaintenanceLog> createMaintenance(
-      String vehicleId, MaintenanceLog log) async {
-    final response = await _dio.post('/maintenance/', data: {
-      'vehicle_id': vehicleId,
-      ...log.toJson(),
-    });
+    String vehicleId,
+    MaintenanceLog log,
+  ) async {
+    final response = await _dio.post(
+      '/maintenance/',
+      data: {'vehicle_id': vehicleId, ...log.toJson()},
+    );
     return MaintenanceLog.fromJson(response.data as Map<String, dynamic>);
   }
 
   Future<FuelLog> createFuel(String vehicleId, FuelLog log) async {
-    final response = await _dio.post('/fuel/', data: {
-      'vehicle_id': vehicleId,
-      ...log.toJson(),
-    });
+    final response = await _dio.post(
+      '/fuel/',
+      data: {'vehicle_id': vehicleId, ...log.toJson()},
+    );
     return FuelLog.fromJson(response.data as Map<String, dynamic>);
   }
 
@@ -187,15 +197,49 @@ class ApiService {
     await _dio.post('/diagnostics/sessions/$sessionId/end');
   }
 
+  /// The most messages one chat request carries. The server takes up to 100
+  /// and only reads the last few, so a long conversation keeps working.
+  static const chatHistoryLimit = 40;
+
+  /// The server's limit for one message's length.
+  static const chatMessageChars = 4000;
+
+  /// The newest [chatHistoryLimit] messages, each cut to [chatMessageChars]
+  /// (a long AI reply would otherwise be refused on the next turn).
+  static List<Map<String, String>> chatWindow(
+    List<Map<String, String>> messages,
+  ) {
+    final recent = messages.length > chatHistoryLimit
+        ? messages.sublist(messages.length - chatHistoryLimit)
+        : messages;
+    return [
+      for (final m in recent)
+        {
+          'role': m['role'] ?? 'user',
+          'content': (m['content'] ?? '').length > chatMessageChars
+              ? m['content']!.substring(0, chatMessageChars)
+              : m['content'] ?? '',
+        },
+    ];
+  }
+
   Future<String> chat(List<Map<String, String>> messages) async {
     try {
-      final response = await _dio.post('/chat/', data: {'messages': messages});
+      final response = await _dio.post(
+        '/chat/',
+        data: {'messages': chatWindow(messages)},
+      );
       return (response.data as Map<String, dynamic>)['reply'] as String;
     } on DioException catch (e) {
       if (e.response?.statusCode == 402) throw const ProRequiredException();
       if (e.response?.statusCode == 429) {
-        throw ChatLimitException(describeError(e,
-            fallback: "You've reached the AI chat limit for now. Please try again later."));
+        throw ChatLimitException(
+          describeError(
+            e,
+            fallback:
+                "You've reached the AI chat limit for now. Please try again later.",
+          ),
+        );
       }
       rethrow;
     }
@@ -219,8 +263,14 @@ class ApiService {
   }
 
   /// Saves this phone's push token so the server can reach it.
-  Future<void> registerDevice(String token, {String platform = 'android'}) async {
-    await _dio.post('/notifications/devices', data: {'token': token, 'platform': platform});
+  Future<void> registerDevice(
+    String token, {
+    String platform = 'android',
+  }) async {
+    await _dio.post(
+      '/notifications/devices',
+      data: {'token': token, 'platform': platform},
+    );
   }
 
   Future<void> unregisterDevice(String token) async {
@@ -232,8 +282,13 @@ class ApiService {
     return NotificationSettings.fromJson(response.data as Map<String, dynamic>);
   }
 
-  Future<NotificationSettings> saveNotificationSettings(NotificationSettings settings) async {
-    final response = await _dio.put('/notifications/settings', data: settings.toJson());
+  Future<NotificationSettings> saveNotificationSettings(
+    NotificationSettings settings,
+  ) async {
+    final response = await _dio.put(
+      '/notifications/settings',
+      data: settings.toJson(),
+    );
     return NotificationSettings.fromJson(response.data as Map<String, dynamic>);
   }
 
@@ -251,11 +306,14 @@ class ApiService {
 
   /// Sends a Google Play purchase to the server, which verifies it with Google
   /// before granting Pro. Returns the resulting plan.
-  Future<Map<String, dynamic>> verifyPlayPurchase(String productId, String purchaseToken) async {
-    final response = await _dio.post('/billing/play/verify', data: {
-      'product_id': productId,
-      'purchase_token': purchaseToken,
-    });
+  Future<Map<String, dynamic>> verifyPlayPurchase(
+    String productId,
+    String purchaseToken,
+  ) async {
+    final response = await _dio.post(
+      '/billing/play/verify',
+      data: {'product_id': productId, 'purchase_token': purchaseToken},
+    );
     return response.data as Map<String, dynamic>;
   }
 }
