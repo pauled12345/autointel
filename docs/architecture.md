@@ -19,7 +19,7 @@ flowchart LR
     App -- "HTTPS + Firebase ID token" --> API["FastAPI backend<br/>(Render)"]
     API --> DB[("Postgres<br/>(Neon)")]
     API --> KB["OBDex knowledge base<br/>9,533 codes, bundled"]
-    API -- "Pro only" --> LLM["OpenAI<br/>gpt-4o-mini"]
+    API -- "Pro only" --> LLM["OpenAI<br/>gpt-6-luna"]
     App -- "subscriptions" --> Play["Google Play Billing"]
     API -- "verify purchase" --> PlayAPI["Play Developer API"]
 ```
@@ -50,7 +50,7 @@ Three ideas shape the whole design:
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Pydantic 2 | |
 | Auth | Firebase Authentication (email/password with verification, Google) | API verifies the ID token with firebase-admin |
 | Database | PostgreSQL on Neon (SQLite locally) | pgvector for embeddings |
-| AI | OpenAI `gpt-4o-mini` (Gemini also supported) | Structured JSON output |
+| AI | OpenAI `gpt-6-luna`, reasoning effort `none` (Gemini also supported) | Structured JSON output |
 | Embeddings | Gemini `gemini-embedding-001`, 768 dims | Only for vector search |
 | Knowledge base | OBDex (CC0, public domain) | 9,533 generic codes, cited per code |
 | Hosting | Render (web service), Neon (database) | Blueprint in `render.yaml` |
@@ -375,7 +375,8 @@ Set in `backend/.env` locally and in the Render dashboard in production.
 | `ENVIRONMENT` | `development` | Anything else enables the startup security checks |
 | `JWT_SECRET` | dev value | Must be random, 32+ characters outside development |
 | `LLM_PROVIDER` | `openai` | `openai` or `gemini` |
-| `OPENAI_API_KEY` / `OPENAI_MODEL` | — / `gpt-4o-mini` | AI provider |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` | — / `gpt-6-luna` | AI provider. gpt-4o-mini and GPT-4.1 stop working on 2027-01-14 |
+| `OPENAI_REASONING_EFFORT` | `none` | Reasoning effort for GPT-6 models; empty for older models |
 | `RAG_ENABLED` | `false` (`true` on Render) | Ground answers in the KB |
 | `PROMPT_VERSION` | `2026.12.09-1` | Bump when prompts change |
 | `BETA_ALL_PRO` | `false` (`true` on Render for the closed test) | Everyone gets Pro |
