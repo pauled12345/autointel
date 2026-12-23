@@ -1,6 +1,6 @@
 import os
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 
@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     llm_timeout_s: float = 30.0
     llm_max_retries: int = 2
     llm_retry_base_delay_s: float = 0.5
+    # Wall-clock budget for one answer, retries included. No new attempt
+    # starts if it could run past this. The app waits up to 120 s, and a
+    # Render cold start can take about 40 s of that.
+    llm_total_budget_s: float = 60.0
     # Open the breaker after this many consecutive failed calls, then let one
     # probe through after the cooldown.
     llm_breaker_threshold: int = 5
@@ -52,7 +56,12 @@ class Settings(BaseSettings):
     rag_top_k: int = 6
     rag_min_similarity: float = 0.45
 
-    environment: str = "development"
+    # Render sets RENDER=true on its services, so a service made there without
+    # ENVIRONMENT still gets the production checks. Locally it stays
+    # "development".
+    environment: str = Field(
+        default_factory=lambda: "production" if os.environ.get("RENDER") else "development"
+    )
     # Create missing tables with SQLAlchemy at startup. Unset means "only in
     # development"; everywhere else the schema comes from `alembic upgrade head`
     # (run by start.sh before the server starts).
@@ -80,6 +89,12 @@ class Settings(BaseSettings):
     # Developer API. Empty means purchases can't be verified, so none are granted.
     play_service_account_json: str = ""
     play_product_ids: str = "autointel_pro_monthly"
+
+    # --- Notifications ---------------------------------------------------
+    # How often the API itself checks for overdue services and sends
+    # reminders (services/reminder_scheduler.py). 0 turns it off, e.g. when an
+    # external scheduler runs `python -m scripts.send_reminders` instead.
+    maintenance_reminder_interval_hours: float = 6.0
 
     @property
     def play_product_id_list(self) -> list[str]:

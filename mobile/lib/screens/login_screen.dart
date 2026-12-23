@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../theme/app_theme.dart';
+import '../widgets/visuals.dart';
 
 /// Sign in, create an account, reset a password, or continue with Google.
 class LoginScreen extends StatefulWidget {
@@ -46,8 +48,9 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _forgotPassword() async {
     final auth = context.read<AuthProvider>();
     auth.clearMessages();
-    final controller =
-        TextEditingController(text: _emailController.text.trim());
+    final controller = TextEditingController(
+      text: _emailController.text.trim(),
+    );
     final email = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -57,7 +60,8 @@ class _LoginScreenState extends State<LoginScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-                "Enter your account's email and we'll send you a link to set a new password."),
+              "Enter your account's email and we'll send you a link to set a new password.",
+            ),
             const SizedBox(height: 16),
             TextField(
               key: const Key('reset-email'),
@@ -70,8 +74,9 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
             child: const Text('Send link'),
@@ -83,7 +88,8 @@ class _LoginScreenState extends State<LoginScreen> {
     if (email == null || !mounted) return;
     if (!isValidEmail(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Enter a valid email address.')));
+        const SnackBar(content: Text('Enter a valid email address.')),
+      );
       return;
     }
     await auth.sendPasswordReset(email);
@@ -92,173 +98,271 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final size = MediaQuery.sizeOf(context);
+    // Short screens (small phones, landscape) skip the gap over the photo so
+    // the form and its buttons stay in view without scrolling.
+    final compact = size.height < 720;
+    final photoHeight = compact
+        ? 220.0
+        : (size.height * 0.5).clamp(300.0, 520.0);
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildHeader(theme),
-                    const SizedBox(height: 32),
-                    TextFormField(
-                      key: const Key('email'),
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      autocorrect: false,
-                      autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (v) => isValidEmail(v?.trim() ?? '')
-                          ? null
-                          : 'Enter a valid email',
-                      onFieldSubmitted: (_) =>
-                          FocusScope.of(context).nextFocus(),
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      key: const Key('password'),
-                      controller: _passwordController,
-                      obscureText: !_showPassword,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: [
-                        _isRegister
-                            ? AutofillHints.newPassword
-                            : AutofillHints.password
-                      ],
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        helperText: _isRegister
-                            ? 'At least 8 characters, with letters and numbers'
-                            : null,
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          tooltip:
-                              _showPassword ? 'Hide password' : 'Show password',
-                          icon: Icon(_showPassword
-                              ? Icons.visibility_off
-                              : Icons.visibility),
-                          onPressed: () =>
-                              setState(() => _showPassword = !_showPassword),
-                        ),
-                      ),
-                      validator: (v) => _isRegister
-                          ? passwordProblem(v ?? '')
-                          : ((v ?? '').isEmpty ? 'Enter your password' : null),
-                      onFieldSubmitted: (_) => _submit(),
-                    ),
-                    if (!_isRegister)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: _forgotPassword,
-                          child: const Text('Forgot password?'),
-                        ),
-                      ),
-                    const SizedBox(height: 16),
-                    Consumer<AuthProvider>(
-                      builder: (context, auth, _) => Column(
+      body: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: photoHeight,
+            child: const PhotoBackdrop(
+              asset: AppImages.highwayTrails,
+              alignment: Alignment(0.2, 0),
+              settle: true,
+              scrimReach: 0.7,
+              dim: 0.1,
+            ),
+          ),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Form(
+                    key: _formKey,
+                    child: AutofillGroup(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (auth.error != null) ...[
-                            MessageBanner(message: auth.error!, isError: true),
-                            const SizedBox(height: 12),
-                          ],
-                          if (auth.notice != null) ...[
-                            MessageBanner(
-                                message: auth.notice!, isError: false),
-                            const SizedBox(height: 12),
-                          ],
-                          FilledButton(
-                            key: const Key('submit'),
-                            onPressed: auth.busy ? null : _submit,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: auth.busy
-                                  ? const SizedBox(
-                                      height: 20,
-                                      width: 20,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2),
-                                    )
-                                  : Text(_isRegister
-                                      ? 'Create Account'
-                                      : 'Sign In'),
-                            ),
+                          const BrandMark(),
+                          SizedBox(
+                            height: compact
+                                ? 8
+                                : (photoHeight * 0.38).clamp(48.0, 200.0),
                           ),
-                          const SizedBox(height: 12),
-                          const _OrDivider(),
-                          const SizedBox(height: 12),
-                          OutlinedButton.icon(
-                            key: const Key('google'),
-                            onPressed: auth.busy ? null : auth.signInWithGoogle,
-                            icon: const Icon(Icons.account_circle_outlined),
-                            label: const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 4),
-                              child: Text('Continue with Google'),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextButton(
-                            onPressed: auth.busy ? null : _toggleMode,
-                            child: Text(
-                              _isRegister
-                                  ? 'Already have an account? Sign in'
-                                  : "Don't have an account? Create one",
-                            ),
-                          ),
+                          _buildHeader(theme, compact: compact),
+                          SizedBox(height: compact ? 12 : 28),
+                          _buildFields(),
+                          SizedBox(height: compact ? 4 : 12),
+                          _buildActions(compact: compact),
                         ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 
-  Widget _buildHeader(ThemeData theme) {
+  Widget _buildFields() {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextFormField(
+          key: const Key('email'),
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          autocorrect: false,
+          autofillHints: const [AutofillHints.email],
+          decoration: const InputDecoration(
+            labelText: 'Email',
+            prefixIcon: Icon(Icons.alternate_email_rounded),
+          ),
+          validator: (v) =>
+              isValidEmail(v?.trim() ?? '') ? null : 'Enter a valid email',
+          onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
+        ),
+        const SizedBox(height: 14),
+        TextFormField(
+          key: const Key('password'),
+          controller: _passwordController,
+          obscureText: !_showPassword,
+          textInputAction: TextInputAction.done,
+          autofillHints: [
+            _isRegister ? AutofillHints.newPassword : AutofillHints.password,
+          ],
+          decoration: InputDecoration(
+            labelText: 'Password',
+            helperText: _isRegister
+                ? 'At least 8 characters, with letters and numbers'
+                : null,
+            prefixIcon: const Icon(Icons.lock_outline_rounded),
+            suffixIcon: IconButton(
+              tooltip: _showPassword ? 'Hide password' : 'Show password',
+              icon: Icon(
+                _showPassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+              ),
+              onPressed: () => setState(() => _showPassword = !_showPassword),
+            ),
+          ),
+          validator: (v) => _isRegister
+              ? passwordProblem(v ?? '')
+              : ((v ?? '').isEmpty ? 'Enter your password' : null),
+          onFieldSubmitted: (_) => _submit(),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _isRegister
+              ? const SizedBox(width: double.infinity)
+              : Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _forgotPassword,
+                    child: const Text('Forgot password?'),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActions({required bool compact}) {
+    return Consumer<AuthProvider>(
+      builder: (context, auth, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: Column(
+              key: ValueKey('${auth.error}|${auth.notice}'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (auth.error != null) ...[
+                  MessageBanner(message: auth.error!, isError: true),
+                  const SizedBox(height: 12),
+                ],
+                if (auth.notice != null) ...[
+                  MessageBanner(message: auth.notice!, isError: false),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
+          ),
+          FilledButton(
+            key: const Key('submit'),
+            onPressed: auth.busy ? null : _submit,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: auth.busy
+                  ? const SizedBox(
+                      key: ValueKey('busy'),
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.4),
+                    )
+                  : Text(
+                      _isRegister ? 'Create Account' : 'Sign In',
+                      key: ValueKey(_isRegister),
+                    ),
+            ),
+          ),
+          SizedBox(height: compact ? 6 : 16),
+          const _OrDivider(),
+          SizedBox(height: compact ? 6 : 16),
+          OutlinedButton.icon(
+            key: const Key('google'),
+            onPressed: auth.busy ? null : auth.signInWithGoogle,
+            icon: const Icon(Icons.account_circle_outlined),
+            label: const Text('Continue with Google'),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: auth.busy ? null : _toggleMode,
+            child: Text(
+              _isRegister
+                  ? 'Already have an account? Sign in'
+                  : "Don't have an account? Create one",
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(ThemeData theme, {required bool compact}) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 260),
+      switchInCurve: Curves.easeOutCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 0.08),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
+        ),
+      ),
+      child: Column(
+        key: ValueKey(_isRegister),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _isRegister
+                ? 'Your car, explained.'
+                : 'Know what your car is telling you.',
+            style: compact
+                ? theme.textTheme.headlineMedium
+                : theme.textTheme.displaySmall,
+          ),
+          if (!compact) ...[
+            const SizedBox(height: 10),
+            Text(
+              _isRegister
+                  ? 'Create an account to start diagnosing.'
+                  : 'Sign in to check your vehicle.',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The AutoIntel mark: a gauge in an amber tile, with the name beside it.
+class BrandMark extends StatelessWidget {
+  const BrandMark({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
       children: [
         Container(
-          width: 44,
-          height: 44,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
-            color: theme.colorScheme.primary,
+            color: AppColors.amber,
             borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.amber.withValues(alpha: 0.45),
+                blurRadius: 18,
+              ),
+            ],
           ),
-          child: Icon(Icons.directions_car,
-              size: 24, color: theme.colorScheme.onPrimary),
+          child: const Icon(
+            Icons.speed_rounded,
+            color: AppColors.onAmber,
+            size: 24,
+          ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(width: 12),
         Text(
           'AutoIntel',
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.6,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          _isRegister
-              ? 'Create an account to start diagnosing.'
-              : 'Sign in to check your vehicle.',
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(fontSize: 24),
         ),
       ],
     );
@@ -303,31 +407,38 @@ class MessageBanner extends StatelessWidget {
   final String message;
   final bool isError;
 
-  const MessageBanner(
-      {super.key, required this.message, required this.isError});
+  const MessageBanner({
+    super.key,
+    required this.message,
+    required this.isError,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final background =
-        isError ? colors.errorContainer : colors.secondaryContainer;
-    final foreground =
-        isError ? colors.onErrorContainer : colors.onSecondaryContainer;
+    final lamp = isError ? AppColors.red : AppColors.green;
     return Semantics(
       liveRegion: true,
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
-            color: background, borderRadius: BorderRadius.circular(8)),
+          color: lamp.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(AppRadii.control),
+          border: Border.all(color: lamp.withValues(alpha: 0.35)),
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(isError ? Icons.error_outline : Icons.check_circle_outline,
-                color: foreground, size: 20),
+            Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: StatusLamp(color: lamp, size: 9),
+            ),
             const SizedBox(width: 12),
             Expanded(
-                child: Text(message,
-                    style: TextStyle(color: foreground, height: 1.3))),
+              child: Text(
+                message,
+                style: const TextStyle(color: AppColors.text, height: 1.35),
+              ),
+            ),
           ],
         ),
       ),

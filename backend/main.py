@@ -8,6 +8,7 @@ from database.database import Base, engine
 from database.migrations import pending_migration_message
 from routes import auth, vehicles, diagnostics, maintenance, fuel, chat, billing, notifications
 import models  # noqa: F401 ensures all models are registered with Base
+from services import reminder_scheduler
 from utils.config import settings
 
 logger = logging.getLogger(__name__)
@@ -39,6 +40,20 @@ def on_startup():
         # boot: the exact-match arm serves known codes from the bundled file.
         tables = [table for table in tables if table.name != "kb_chunks"]
     Base.metadata.create_all(bind=engine, tables=tables)
+
+
+@app.on_event("startup")
+def start_reminders():
+    # Registered after on_startup, so in development the tables exist first.
+    if reminder_scheduler.start(settings.maintenance_reminder_interval_hours):
+        logger.info(
+            "Maintenance reminders: checking every %s h", settings.maintenance_reminder_interval_hours
+        )
+
+
+@app.on_event("shutdown")
+def stop_reminders():
+    reminder_scheduler.stop()
 
 
 def _vector_type_available() -> bool:

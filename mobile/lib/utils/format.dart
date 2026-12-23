@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../models/fuel_log.dart';
+import 'currency.dart';
 
 final DateFormat _dateFmt = DateFormat('MMM d, yyyy');
 final NumberFormat _kmFmt = NumberFormat('#,##0');
@@ -9,14 +10,18 @@ String formatDate(DateTime d) => _dateFmt.format(d);
 
 String formatKm(int km) => '${_kmFmt.format(km)} km';
 
-String formatMoney(double v) => '\$${v.toStringAsFixed(2)}';
+/// [v] in the driver's currency (see [AppCurrency]).
+String formatMoney(double v) => AppCurrency.format(v);
 
 /// Average fuel economy in km/l computed from consecutive fill-ups. Each fill's
 /// economy is the distance driven since the previous fill divided by the litres
-/// added at that fill; the first fill (no baseline) is skipped.
+/// added at that fill; the first fill (no baseline) is skipped. Fills logged
+/// without an odometer reading (0) are left out: counting them as 0 km would
+/// make the next fill look like it covered the car's whole mileage.
 double averageFuelEconomyKml(List<FuelLog> logs) {
-  if (logs.length < 2) return 0;
-  final sorted = [...logs]..sort((a, b) => a.odometerKm.compareTo(b.odometerKm));
+  final sorted = logs.where((f) => f.odometerKm > 0).toList()
+    ..sort((a, b) => a.odometerKm.compareTo(b.odometerKm));
+  if (sorted.length < 2) return 0;
   var totalDistance = 0.0;
   var totalLiters = 0.0;
   for (var i = 1; i < sorted.length; i++) {

@@ -59,6 +59,9 @@ class AiService {
     }
   }
 
+  // No prices here: they depend on the country and the garage, and these
+  // offline answers don't know either. The server's answers quote prices
+  // from its reference material.
   static const Map<String, AiDiagnosis> _diagnoses = {
     'P0133': AiDiagnosis(
       plainExplanation:
@@ -82,7 +85,6 @@ class AiService {
           'Safe to keep driving short-term. Have the sensor tested and, if slow or '
           'fouled, replaced. Avoid ignoring it for long, as it keeps reducing economy.',
       repairDifficulty: 'easy',
-      estimatedCost: r'$80 - $250',
     ),
     'P0301': AiDiagnosis(
       plainExplanation:
@@ -109,7 +111,6 @@ class AiService {
           'light is flashing, stop driving as soon as it is safe — a flashing light '
           'means active misfire that can damage the catalytic converter.',
       repairDifficulty: 'easy',
-      estimatedCost: r'$100 - $400',
     ),
     'P0420': AiDiagnosis(
       plainExplanation:
@@ -134,7 +135,6 @@ class AiService {
           'Safe to drive short-term. Have the exhaust and sensors checked first to '
           'rule out a cheap fix before replacing the converter, which is expensive.',
       repairDifficulty: 'hard',
-      estimatedCost: r'$600 - $2,500',
     ),
     'P0171': AiDiagnosis(
       plainExplanation:
@@ -159,7 +159,6 @@ class AiService {
           'Safe to drive. Have the vacuum lines and mass airflow sensor checked '
           'first, as those are the most common and least expensive causes.',
       repairDifficulty: 'medium',
-      estimatedCost: r'$50 - $400',
     ),
   };
 }

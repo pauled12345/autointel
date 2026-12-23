@@ -5,6 +5,9 @@ import '../models/notification_settings.dart';
 import '../providers/auth_provider.dart';
 import '../providers/notification_provider.dart';
 import '../services/billing_service.dart';
+import '../theme/app_theme.dart';
+import '../utils/currency.dart';
+import '../widgets/visuals.dart';
 import 'paywall_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -15,150 +18,278 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final user = context.watch<AuthProvider>().user;
+    final name = user?.displayName ?? user?.email ?? 'Driver';
+    final initial = name.isEmpty ? 'D' : name.characters.first.toUpperCase();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: ListTile(
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              leading: CircleAvatar(
-                backgroundColor: theme.colorScheme.primary,
-                child: const Icon(Icons.person, color: Colors.white),
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
+              child: Row(
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(
+                        colors: [AppColors.amber, AppColors.amberDeep],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.amber.withValues(alpha: 0.3),
+                          blurRadius: 20,
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      initial,
+                      style: AppText.readout.copyWith(
+                        color: AppColors.onAmber,
+                        fontSize: 32,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.headlineSmall,
+                        ),
+                        if ((user?.email ?? '').isNotEmpty &&
+                            user?.email != name)
+                          Text(
+                            user!.email!,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: AppColors.muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              title: Text(
-                user?.displayName ?? user?.email ?? 'Driver',
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(user?.email ?? ''),
             ),
-          ),
-          const SizedBox(height: 16),
-          ListenableBuilder(
-            listenable: BillingService.instance,
-            builder: (context, _) {
-              final pro = BillingService.instance.isPro;
-              return Card(
-                child: ListTile(
-                  leading: Icon(pro ? Icons.verified : Icons.auto_awesome, color: theme.colorScheme.primary),
-                  title: Text(pro ? 'AutoIntel Pro' : 'Upgrade to Pro'),
-                  subtitle: Text(pro ? 'AI mechanic active' : 'AI explanations for your exact car'),
-                  trailing: pro ? null : const Icon(Icons.chevron_right),
-                  onTap: pro
-                      ? null
-                      : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaywallScreen())),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-          Text('Notifications', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Consumer<NotificationProvider>(
-            builder: (context, notifications, _) {
-              final settings = notifications.settings;
-              Future<void> save(NotificationSettings next) async {
-                final messenger = ScaffoldMessenger.of(context);
-                if (!await notifications.updateSettings(next)) {
-                  messenger.showSnackBar(
-                    const SnackBar(content: Text('Could not save. Check your connection and try again.')),
+            ListenableBuilder(
+              listenable: BillingService.instance,
+              builder: (context, _) {
+                final pro = BillingService.instance.isPro;
+                if (pro) {
+                  return Panel(
+                    borderColor: AppColors.amber.withValues(alpha: 0.35),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.verified_rounded,
+                          color: AppColors.amber,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'AutoIntel Pro',
+                                style: theme.textTheme.titleMedium,
+                              ),
+                              Text(
+                                'AI mechanic active',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const StatusLamp(color: AppColors.green),
+                      ],
+                    ),
                   );
                 }
-              }
+                return PhotoTile(
+                  asset: AppImages.interchange,
+                  alignment: const Alignment(0.2, 0),
+                  height: 140,
+                  icon: Icons.auto_awesome_rounded,
+                  label: 'Upgrade to Pro',
+                  detail: 'AI explanations for your exact car',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const PaywallScreen()),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 28),
+            const SectionHeader(title: 'Notifications'),
+            Consumer<NotificationProvider>(
+              builder: (context, notifications, _) {
+                final settings = notifications.settings;
+                Future<void> save(NotificationSettings next) async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  if (!await notifications.updateSettings(next)) {
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Could not save. Check your connection and try again.',
+                        ),
+                      ),
+                    );
+                  }
+                }
 
-              return Card(
-                child: Column(
-                  children: [
-                    SwitchListTile(
-                      title: const Text('Maintenance reminders'),
-                      subtitle: const Text('Get reminded when a service is due'),
-                      value: settings.maintenanceReminders,
-                      onChanged: (v) => save(settings.copyWith(maintenanceReminders: v)),
-                    ),
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      title: const Text('Critical fault alerts'),
-                      subtitle: const Text('Immediate alerts for serious fault codes'),
-                      value: settings.criticalAlerts,
-                      onChanged: (v) => save(settings.copyWith(criticalAlerts: v)),
-                    ),
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      title: const Text('Fuel economy tips'),
-                      subtitle: const Text('Suggestions to improve efficiency (coming soon)'),
-                      value: settings.fuelTips,
-                      onChanged: (v) => save(settings.copyWith(fuelTips: v)),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-          Text('Safety & Legal', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.health_and_safety_outlined),
-                  title: const Text('Safety disclaimer'),
-                  subtitle: const Text('Not a substitute for a mechanic'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _showDisclaimer(context),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.gavel_outlined),
-                  title: const Text('Terms & Privacy'),
-                  subtitle: const Text('Your data and the rules of use'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _showTerms(context),
-                ),
-              ],
+                return Panel(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        title: const Text('Maintenance reminders'),
+                        subtitle: const Text(
+                          'Get reminded when a service is due',
+                        ),
+                        value: settings.maintenanceReminders,
+                        onChanged: (v) =>
+                            save(settings.copyWith(maintenanceReminders: v)),
+                      ),
+                      const Divider(indent: 16, endIndent: 16),
+                      SwitchListTile(
+                        title: const Text('Critical fault alerts'),
+                        subtitle: const Text(
+                          'Immediate alerts for serious fault codes',
+                        ),
+                        value: settings.criticalAlerts,
+                        onChanged: (v) =>
+                            save(settings.copyWith(criticalAlerts: v)),
+                      ),
+                      const Divider(indent: 16, endIndent: 16),
+                      SwitchListTile(
+                        title: const Text('Fuel economy tips'),
+                        subtitle: const Text(
+                          'Suggestions to improve efficiency (coming soon)',
+                        ),
+                        value: settings.fuelTips,
+                        onChanged: (v) => save(settings.copyWith(fuelTips: v)),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Column(
-              children: [
-                const ListTile(
-                  leading: Icon(Icons.info_outline),
-                  title: Text('About'),
-                  subtitle: Text('AutoIntel v1.0.0'),
+            const SizedBox(height: 28),
+            const SectionHeader(title: 'Prices'),
+            Panel(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: ValueListenableBuilder<String?>(
+                valueListenable: AppCurrency.code,
+                builder: (context, code, _) => ListTile(
+                  leading: const Icon(Icons.payments_outlined),
+                  title: const Text('Currency'),
+                  subtitle: Text(AppCurrency.label(code)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _pickCurrency(context, code),
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.logout),
-                  title: const Text('Sign out'),
-                  onTap: () => context.read<AuthProvider>().signOut(),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.devices_outlined),
-                  title: const Text('Sign out on all devices'),
-                  subtitle: const Text('Use this if a phone was lost or shared'),
-                  onTap: () => _confirmSignOutEverywhere(context),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Icon(Icons.delete_forever_outlined, color: theme.colorScheme.error),
-                  title: Text('Delete account', style: TextStyle(color: theme.colorScheme.error)),
-                  subtitle: const Text('Permanently remove your account and data'),
-                  onTap: () => _confirmDeleteAccount(context),
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 28),
+            const SectionHeader(title: 'Safety & Legal'),
+            Panel(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.health_and_safety_outlined),
+                    title: const Text('Safety disclaimer'),
+                    subtitle: const Text('Not a substitute for a mechanic'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _showDisclaimer(context),
+                  ),
+                  const Divider(indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: const Icon(Icons.gavel_outlined),
+                    title: const Text('Terms & Privacy'),
+                    subtitle: const Text('Your data and the rules of use'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _showTerms(context),
+                  ),
+                  const Divider(indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: const Icon(Icons.description_outlined),
+                    title: const Text('Open-source licences'),
+                    subtitle: const Text(
+                      'Fonts, photos and software used in the app',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => showLicensePage(
+                      context: context,
+                      applicationName: 'AutoIntel',
+                      applicationVersion: 'v1.0.0',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 28),
+            const SectionHeader(title: 'Account'),
+            Panel(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                children: [
+                  const ListTile(
+                    leading: Icon(Icons.info_outline_rounded),
+                    title: Text('About'),
+                    subtitle: Text('AutoIntel v1.0.0'),
+                  ),
+                  const Divider(indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: const Icon(Icons.logout_rounded),
+                    title: const Text('Sign out'),
+                    onTap: () => context.read<AuthProvider>().signOut(),
+                  ),
+                  const Divider(indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: const Icon(Icons.devices_outlined),
+                    title: const Text('Sign out on all devices'),
+                    subtitle: const Text(
+                      'Use this if a phone was lost or shared',
+                    ),
+                    onTap: () => _confirmSignOutEverywhere(context),
+                  ),
+                  const Divider(indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: Icon(
+                      Icons.delete_forever_outlined,
+                      color: theme.colorScheme.error,
+                    ),
+                    title: Text(
+                      'Delete account',
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                    subtitle: const Text(
+                      'Permanently remove your account and data',
+                    ),
+                    onTap: () => _confirmDeleteAccount(context),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -172,8 +303,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           'Every phone signed in to this account will need to sign in again within the hour.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sign out'),
+          ),
         ],
       ),
     );
@@ -219,10 +356,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            child: Text(
+              'Delete',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ),
         ],
       ),
@@ -232,12 +375,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (confirmed != true || !context.mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await auth.deleteAccount(password: needsPassword ? password : null);
+    final ok = await auth.deleteAccount(
+      password: needsPassword ? password : null,
+    );
     if (ok) {
-      messenger.showSnackBar(const SnackBar(content: Text('Your account has been deleted.')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Your account has been deleted.')),
+      );
     } else if (auth.error != null) {
       messenger.showSnackBar(SnackBar(content: Text(auth.error!)));
     }
+  }
+
+  Future<void> _pickCurrency(BuildContext context, String? current) async {
+    final options = <String?>[...AppCurrency.choices.keys, null];
+    // A record, so "Plain numbers" (null) and "dismissed" stay different.
+    final picked = await showModalBottomSheet<({String? code})>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          children: [
+            for (final code in options)
+              ListTile(
+                title: Text(AppCurrency.label(code)),
+                trailing: code == current
+                    ? const Icon(Icons.check_rounded, color: AppColors.amber)
+                    : null,
+                onTap: () => Navigator.pop(context, (code: code)),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null) await AppCurrency.set(picked.code);
   }
 
   void _showDisclaimer(BuildContext context) {

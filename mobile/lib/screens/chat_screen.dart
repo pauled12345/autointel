@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/visuals.dart';
 import 'paywall_screen.dart';
 
 /// Full-screen AI chat assistant. Users can ask the AutoIntel assistant about
@@ -65,7 +67,8 @@ class _ChatScreenState extends State<ChatScreen> {
     try {
       final reply = await _api.chat([
         for (final m in _messages)
-          if (!m.isNotice) {'role': m.isUser ? 'user' : 'assistant', 'content': m.text},
+          if (!m.isNotice)
+            {'role': m.isUser ? 'user' : 'assistant', 'content': m.text},
       ]);
       if (mounted) {
         setState(() => _messages.add(_ChatMsg(false, reply)));
@@ -74,9 +77,17 @@ class _ChatScreenState extends State<ChatScreen> {
       if (mounted) {
         setState(() {
           _messages.removeLast();
-          _messages.add(const _ChatMsg(false, 'The AI mechanic is part of AutoIntel Pro.', isNotice: true));
+          _messages.add(
+            const _ChatMsg(
+              false,
+              'The AI mechanic is part of AutoIntel Pro.',
+              isNotice: true,
+            ),
+          );
         });
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallScreen()));
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const PaywallScreen()));
       }
     } on ChatLimitException catch (e) {
       if (mounted) {
@@ -92,9 +103,13 @@ class _ChatScreenState extends State<ChatScreen> {
         setState(() {
           _messages.removeLast();
           _controller.text = trimmed;
-          _messages.add(const _ChatMsg(
-              false, 'Sorry, I could not reach the assistant. Please check your connection and try again.',
-              isNotice: true));
+          _messages.add(
+            const _ChatMsg(
+              false,
+              'Sorry, I could not reach the assistant. Please check your connection and try again.',
+              isNotice: true,
+            ),
+          );
         });
       }
     } finally {
@@ -117,22 +132,47 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('AutoIntel Assistant')),
+      extendBodyBehindAppBar: _messages.isEmpty,
+      appBar: AppBar(
+        backgroundColor: _messages.isEmpty ? Colors.transparent : AppColors.ink,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('AutoIntel Assistant'),
+            Row(
+              children: [
+                const StatusLamp(color: AppColors.green, size: 7),
+                const SizedBox(width: 6),
+                Text(
+                  'AI mechanic',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.text.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
       body: Column(
         children: [
           Expanded(
             child: _messages.isEmpty
-                ? const _EmptyChat()
+                ? _EmptyChat(onPick: _send)
                 : ListView.builder(
                     controller: _scroll,
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                     itemCount: _messages.length + (_busy ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (index == _messages.length) {
                         return const _TypingBubble();
                       }
-                      return _MessageBubble(message: _messages[index]);
+                      return _MessageBubble(
+                        key: ValueKey(index),
+                        message: _messages[index],
+                      );
                     },
                   ),
           ),
@@ -143,102 +183,244 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildInputBar() {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                maxLength: 4000,
-                maxLengthEnforcement: MaxLengthEnforcement.enforced,
-                buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
-                textInputAction: TextInputAction.send,
-                onSubmitted: _send,
-                decoration: const InputDecoration(
-                  hintText: 'Ask about your car…',
-                  border: OutlineInputBorder(),
-                  isDense: true,
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.ink,
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  maxLength: 4000,
+                  maxLengthEnforcement: MaxLengthEnforcement.enforced,
+                  buildCounter:
+                      (
+                        context, {
+                        required currentLength,
+                        required isFocused,
+                        maxLength,
+                      }) => null,
+                  textInputAction: TextInputAction.send,
+                  textCapitalization: TextCapitalization.sentences,
+                  minLines: 1,
+                  maxLines: 4,
+                  onSubmitted: _send,
+                  decoration: InputDecoration(
+                    hintText: 'Ask about your car…',
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(26),
+                      borderSide: const BorderSide(color: AppColors.line),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(26),
+                      borderSide: const BorderSide(color: AppColors.line),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(26),
+                      borderSide: const BorderSide(
+                        color: AppColors.amber,
+                        width: 1.4,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              onPressed: _busy ? null : () => _send(_controller.text),
-              icon: const Icon(Icons.send),
-            ),
-          ],
+              const SizedBox(width: 8),
+              IconButton.filled(
+                tooltip: 'Send',
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.amber,
+                  foregroundColor: AppColors.onAmber,
+                  disabledBackgroundColor: AppColors.raised,
+                  fixedSize: const Size(50, 50),
+                ),
+                onPressed: _busy ? null : () => _send(_controller.text),
+                icon: const Icon(Icons.arrow_upward_rounded),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+/// A message bubble that grows in from its own side when it first appears.
 class _MessageBubble extends StatelessWidget {
   final _ChatMsg message;
 
-  const _MessageBubble({required this.message});
+  const _MessageBubble({super.key, required this.message});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isUser = message.isUser;
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: const BoxConstraints(maxWidth: 300),
-        decoration: BoxDecoration(
-          color: isUser
-              ? theme.colorScheme.primary
-              : theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isUser ? 16 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 16),
+    final maxWidth = MediaQuery.sizeOf(context).width * 0.8;
+
+    final Widget bubble;
+    if (message.isNotice) {
+      bubble = Center(
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          decoration: BoxDecoration(
+            color: AppColors.amber.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(AppRadii.control),
+            border: Border.all(color: AppColors.amber.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: StatusLamp(color: AppColors.amber, size: 8),
+              ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(message.text, style: theme.textTheme.bodyMedium),
+              ),
+            ],
           ),
         ),
-        child: Text(
-          message.text,
-          style: TextStyle(
-            color: isUser
-                ? theme.colorScheme.onPrimary
-                : theme.colorScheme.onSurface,
+      );
+    } else {
+      bubble = Align(
+        alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          decoration: BoxDecoration(
+            color: isUser ? AppColors.amber : AppColors.panel,
+            border: isUser ? null : Border.all(color: AppColors.line),
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(20),
+              topRight: const Radius.circular(20),
+              bottomLeft: Radius.circular(isUser ? 20 : 6),
+              bottomRight: Radius.circular(isUser ? 6 : 20),
+            ),
+          ),
+          child: SelectableText(
+            message.text,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: isUser ? AppColors.onAmber : AppColors.text,
+              fontWeight: isUser ? FontWeight.w500 : FontWeight.w400,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (reduceMotion(context)) return bubble;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.scale(
+          scale: 0.92 + 0.08 * t,
+          alignment: isUser ? Alignment.bottomRight : Alignment.bottomLeft,
+          child: child,
+        ),
+      ),
+      child: bubble,
+    );
+  }
+}
+
+/// Three dots that rise in turn while the assistant is writing.
+class _TypingBubble extends StatefulWidget {
+  const _TypingBubble();
+
+  @override
+  State<_TypingBubble> createState() => _TypingBubbleState();
+}
+
+class _TypingBubbleState extends State<_TypingBubble>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reduceMotion(context)) {
+      _c.value = 0.5;
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'The assistant is writing',
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(
+            color: AppColors.panel,
+            border: Border.all(color: AppColors.line),
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
+              bottomLeft: Radius.circular(6),
+              bottomRight: Radius.circular(20),
+            ),
+          ),
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 3; i++) _dot((_c.value - i * 0.18) % 1.0),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
-}
 
-class _TypingBubble extends StatelessWidget {
-  const _TypingBubble();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: const SizedBox(
-          width: 24,
-          height: 16,
-          child: Center(
-            child: SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+  Widget _dot(double phase) {
+    // A short hop at the start of each cycle, resting the remainder.
+    final hop = phase < 0.4
+        ? Curves.easeInOut.transform(1 - (phase / 0.2 - 1).abs())
+        : 0.0;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      child: Transform.translate(
+        offset: Offset(0, -5 * hop),
+        child: Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: Color.lerp(AppColors.muted, AppColors.amber, hop),
+            shape: BoxShape.circle,
           ),
         ),
       ),
@@ -247,33 +429,86 @@ class _TypingBubble extends StatelessWidget {
 }
 
 class _EmptyChat extends StatelessWidget {
-  const _EmptyChat();
+  final void Function(String) onPick;
+
+  const _EmptyChat({required this.onPick});
+
+  static const _suggestions = [
+    'Why is my check-engine light on?',
+    'When should I change my oil?',
+    'What makes a car burn more fuel?',
+    'Is it safe to drive with the battery light on?',
+  ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.auto_awesome,
-                size: 56, color: theme.colorScheme.primary),
-            const SizedBox(height: 16),
-            Text('Ask me anything about your car',
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text(
-              'Diagnostics, maintenance, fuel economy — I\'m here to help.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          ],
+    final top = MediaQuery.paddingOf(context).top;
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        SizedBox(
+          height: 250 + top,
+          child: const PhotoBackdrop(
+            asset: AppImages.dashHighway,
+            alignment: Alignment(0, 0.2),
+            settle: true,
+            scrimReach: 0.75,
+            dim: 0.1,
+            topShade: true,
+          ),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Ask me anything about your car',
+                style: theme.textTheme.displaySmall,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Diagnostics, maintenance, fuel economy — I\'m here to help.',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: AppColors.muted,
+                ),
+              ),
+              const SizedBox(height: 24),
+              for (final s in _suggestions)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Material(
+                    color: AppColors.panel,
+                    borderRadius: BorderRadius.circular(AppRadii.control),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppRadii.control),
+                      onTap: () => onPick(s),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(s, style: theme.textTheme.bodyMedium),
+                            ),
+                            const Icon(
+                              Icons.north_east_rounded,
+                              size: 18,
+                              color: AppColors.amber,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

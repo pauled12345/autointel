@@ -20,6 +20,9 @@ os.environ.update(
         "OPENAI_MODEL": "test-model",
         "RAG_ENABLED": "false",
         "AUTH_DISABLED": "false",
+        # No background reminder thread in tests; test_reminder_scheduler
+        # starts its own.
+        "MAINTENANCE_REMINDER_INTERVAL_HOURS": "0",
     }
 )
 

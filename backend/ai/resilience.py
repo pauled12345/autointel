@@ -76,6 +76,7 @@ def call_with_retry(fn, *, breaker: CircuitBreaker, label: str):
 
     attempts = max(1, settings.llm_max_retries + 1)
     last_error: TransientError | None = None
+    started = time.monotonic()
 
     for attempt in range(1, attempts + 1):
         try:
@@ -86,6 +87,15 @@ def call_with_retry(fn, *, breaker: CircuitBreaker, label: str):
                 break
             delay = settings.llm_retry_base_delay_s * (2 ** (attempt - 1))
             delay += random.uniform(0, delay * 0.25)
+            # Give up rather than start an attempt that could finish after
+            # the app has stopped waiting.
+            elapsed = time.monotonic() - started
+            if elapsed + delay + settings.llm_timeout_s > settings.llm_total_budget_s:
+                logger.warning(
+                    "%s failed (attempt %d/%d): %s - no time left to retry",
+                    label, attempt, attempts, exc,
+                )
+                break
             logger.warning(
                 "%s failed (attempt %d/%d): %s - retrying in %.2fs",
                 label, attempt, attempts, exc, delay,
