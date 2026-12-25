@@ -85,8 +85,8 @@ OneDrive. Release builds go to `C:\autointel-build` (see `PROGRESS.md`).
 ## Testing
 
 ```bash
-cd backend && python -m pytest tests        # 287 tests, offline: no keys or database needed
-cd mobile && flutter test                   # 112 tests
+cd backend && python -m pytest tests        # 290 tests, offline: no keys or database needed
+cd mobile && flutter test                   # 126 tests
 ```
 
 - `backend/tests/test_rag_accuracy.py` (124 cases) checks the AI pipeline:

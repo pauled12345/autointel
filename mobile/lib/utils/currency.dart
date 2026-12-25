@@ -76,6 +76,13 @@ class AppCurrency {
     return symbol.length == 1 ? '$symbol$amount' : '$symbol $amount';
   }
 
+  /// A price field's label, e.g. "Cost (Ksh)", or "Cost" for plain numbers.
+  static String fieldLabel(String what, {String? currency}) {
+    final c = currency ?? code.value;
+    if (c == null) return what;
+    return '$what (${NumberFormat.simpleCurrency(name: c).currencySymbol})';
+  }
+
   /// What Profile shows for the current choice.
   static String label(String? c) =>
       c == null ? 'Plain numbers' : '${choices[c] ?? c} ($c)';

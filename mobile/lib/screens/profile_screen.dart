@@ -445,10 +445,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         content: const SingleChildScrollView(
           child: Text(
             'By using AutoIntel you agree to the Terms of Service. We collect '
-            'your account email, vehicles, and diagnostic data to provide the '
-            'service, and we do not sell your personal information. Fault-code '
-            'data may be sent to an AI provider to generate explanations. See '
-            'the full Terms of Service and Privacy Policy published with the app.',
+            'your account email, vehicles, diagnostic data, service and fuel '
+            'logs, and your AI assistant conversations to provide the service, '
+            'and we do not sell your personal information. Fault codes and '
+            'chat messages are sent to an AI provider to generate answers. '
+            'You can delete a saved conversation in Chat history, or '
+            'everything with Delete account. See the full Terms of Service '
+            'and Privacy Policy published with the app.',
           ),
         ),
         actions: [

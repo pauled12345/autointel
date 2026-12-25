@@ -478,7 +478,9 @@ class _AddFillDialogState extends State<AddFillDialog> {
               ),
               TextFormField(
                 controller: _cost,
-                decoration: const InputDecoration(labelText: 'Cost (\$)'),
+                decoration: InputDecoration(
+                  labelText: AppCurrency.fieldLabel('Cost'),
+                ),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
@@ -488,12 +490,8 @@ class _AddFillDialogState extends State<AddFillDialog> {
                 decoration: const InputDecoration(labelText: 'Odometer (km)'),
                 keyboardType: TextInputType.number,
               ),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                tileColor: AppColors.raised,
-                leading: const Icon(Icons.event_rounded),
-                title: Text('Date: ${formatDate(_date)}'),
-                trailing: const Icon(Icons.edit_calendar_rounded, size: 20),
+              DateRow(
+                text: 'Date: ${formatDate(_date)}',
                 onTap: _saving ? null : _pickDate,
               ),
               SaveStatus(saving: _saving, error: _error),

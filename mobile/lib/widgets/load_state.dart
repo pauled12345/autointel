@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import 'visuals.dart';
 
 /// Shown in place of a list while it loads: the server may be waking up.
@@ -121,6 +122,34 @@ class SaveButton extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : const Text('Save'),
+    );
+  }
+}
+
+/// A dialog's date row; tap to pick a date.
+///
+/// It has its own [Material] so its background scrolls with it. A bare
+/// ListTile's tileColor is painted on the dialog's Material instead, and
+/// stays behind as an empty box when the keyboard scrolls the form.
+class DateRow extends StatelessWidget {
+  final String text;
+  final VoidCallback? onTap;
+
+  const DateRow({super.key, required this.text, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.raised,
+      borderRadius: BorderRadius.circular(AppRadii.control),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        leading: const Icon(Icons.event_rounded),
+        title: Text(text),
+        trailing: const Icon(Icons.edit_calendar_rounded, size: 20),
+        onTap: onTap,
+      ),
     );
   }
 }

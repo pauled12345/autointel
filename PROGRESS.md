@@ -37,13 +37,22 @@ Google sign-in on a device fails until these are added.
 1. **Verify the test account:** click the link sent to the test account's inbox, then tap "I've verified" in the app.
 2. **Render model setting (before 2027-01-14):** in Render > Environment, set `OPENAI_MODEL=gpt-6-luna` or remove it.
    `gpt-4o-mini` stops working on 2027-01-14. Since 2026-12-25 the app no longer fails with it, but it still retires.
-3. **Car test:** drive with the OBD adapter, using the debug APK built 2026-12-25 (chat history included; install it when the phone is connected).
+3. **Car test:** drive with the OBD adapter, using the debug APK built 2026-12-25 at 10:57 (already installed on the phone).
    Check: pairing, Run Full Diagnostic, live gauges, the AI explanation, chat history, Service and Fuel logging, and switching cars.
 4. **After the car test:** build a new release APK from `main` for the Play closed test.
 5. **Clean up later:** the analyzer infos and the built-in Kotlin migration listed below.
 
 ## Errors and notes
 
+- **Phone test, 2026-12-25 (S24 Ultra, signed in, against Render):** chat, follow-ups, chat history (list, reopen, new chat, delete), seller questions, Garage, Notifications, Profile, currency picker, licences and the Diagnostics screen all work. Pro shows as active on the main account. Fixed on `fix/phone-test-findings`:
+  - An empty Add Vehicle form saved an "Unknown Vehicle, 2026"; the form now asks for make, model and a year from 1900 to next year.
+  - Cars could not be deleted at all. New `DELETE /vehicles/{id}` (owner only; scans, codes, readings, service and fuel logs go with it) and a "Delete car" option in each Garage card's menu, with a confirmation.
+  - Chat replies showed raw markdown (`**bold**`, `- ` bullets); they now show bold text and bullets.
+  - The Log Service and Log Fill-up dialogs said "Cost ($)"; they now name the chosen currency, e.g. "Cost (Ksh)".
+  - The date row in those dialogs turned into an empty box when the keyboard scrolled the form (ListTile tileColor painted on the dialog's Material); it now has its own Material.
+  - The in-app Terms & Privacy text now mentions saved AI conversations and how to delete them.
+  - Test data on the phone: "Claude test car" has a service "Claude app test" and a 35 L fill-up dated 2026-12-25.
+  - Tests: backend 290/290, app 126/126.
 - **AI accuracy work, 2026-12-25:**
   - **Bug fixed:** every OpenAI call failed with `gpt-4o-mini` ("Unrecognized request argument: reasoning_effort"), so Pro answers fell back to the plain KB text. The client now retries without it and remembers the model.
   - **Safety floor** (`backend/rag/safety.py`): the OBDex import rated all 313 B codes "low", including every airbag fault, plus 40 brake/ABS and 60 lost-communication codes. Airbag, brake-fluid, brake-temperature and ABS faults are now at least "high"; steering, tyre pressure and brake lamps at least "medium". It never lowers a rating.

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/chat_text.dart';
 import '../widgets/load_state.dart';
 import '../widgets/visuals.dart';
 import 'chat_history_screen.dart';
@@ -423,13 +424,23 @@ class _MessageBubble extends StatelessWidget {
               bottomRight: Radius.circular(isUser ? 6 : 20),
             ),
           ),
-          child: SelectableText(
-            message.text,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: isUser ? AppColors.onAmber : AppColors.text,
-              fontWeight: isUser ? FontWeight.w500 : FontWeight.w400,
-            ),
-          ),
+          child: isUser
+              ? SelectableText(
+                  message.text,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: AppColors.onAmber,
+                    fontWeight: FontWeight.w500,
+                  ),
+                )
+              : SelectableText.rich(
+                  chatReplySpan(
+                    message.text,
+                    theme.textTheme.bodyLarge?.copyWith(
+                      color: AppColors.text,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
         ),
       );
     }
