@@ -7,13 +7,18 @@ fault codes. It also tracks maintenance and fuel and sends service reminders.
 
 Free users get fault codes with the verified explanation. **AutoIntel Pro** (a Google
 Play subscription) adds AI explanations for the driver's make, model and year, the
-AI mechanic chat, and use of live sensor data.
+AI mechanic chat with saved history, and use of live sensor data.
+
+Answers are short and direct. Airbag, brake and steering faults are never shown
+below their real risk, and a code typed in the chat is answered from its
+verified record.
 
 The API is live at `https://autointel-api-nh0a.onrender.com` (Render free plan, with
 Neon Postgres). See [`PROGRESS.md`](PROGRESS.md) for the current setup state.
 
 ## Tech Stack
-- **Mobile:** Flutter (Provider, Dio), Android
+- **Mobile:** Flutter (Provider, Dio), Android. Photo-led dark design with Barlow fonts,
+  live gauges, and fl_chart for the fuel chart
 - **Backend:** FastAPI (Python 3.12), SQLAlchemy, Alembic
 - **Database:** PostgreSQL with pgvector (Neon in production)
 - **AI:** OpenAI or Gemini (provider-agnostic client), with retrieval over a verified fault-code knowledge base
@@ -21,7 +26,8 @@ Neon Postgres). See [`PROGRESS.md`](PROGRESS.md) for the current setup state.
 - **Payments:** Google Play Billing subscriptions, verified on the server
 - **Notifications:** Firebase Cloud Messaging
 - **OBD-II:** ELM327 Bluetooth Classic (SPP) adapter, read on the phone
-- **Deployment:** Docker → Render
+- **Deployment:** Render (Python service; `sh start.sh` runs migrations, then uvicorn),
+  auto-deployed from `main`. A `Dockerfile` is included for other hosts
 
 ## Getting Started — Backend
 
@@ -69,11 +75,28 @@ flutter run
 
 Point the app at your backend with `--dart-define=API_BASE_URL=...`, for example
 `--dart-define=API_BASE_URL=https://autointel-api-nh0a.onrender.com` (see
-`mobile/README.md`). Until `flutterfire configure` has run, the app opens on a
+`mobile/README.md`). **Always pass it:** without it the app talks to
+`http://127.0.0.1:8000`. Until `flutterfire configure` has run, the app opens on a
 "Sign-in is not set up" screen instead of crashing.
 
 On Windows with the project in OneDrive, run `flutter test` from a copy outside
 OneDrive. Release builds go to `C:\autointel-build` (see `PROGRESS.md`).
+
+## Testing
+
+```bash
+cd backend && python -m pytest tests        # 287 tests, offline: no keys or database needed
+cd mobile && flutter test                   # 112 tests
+```
+
+- `backend/tests/test_rag_accuracy.py` (124 cases) checks the AI pipeline:
+  - The knowledge base matches the standard meaning of common codes.
+  - Safety faults keep their minimum severity.
+  - A model that invents causes, prices or sources is overruled by the verified record.
+  - Codes typed in chat are grounded.
+- `python -m eval.run_eval --rag on --label <name>` (from `backend/`, needs an LLM key)
+  scores 30 real questions with the live model. Run it before and after any prompt or
+  model change; results go to `backend/eval/results/`.
 
 To deploy the API, follow [`docs/deploy-render-neon.md`](docs/deploy-render-neon.md).
 For the Play Store, see [`docs/play-store-launch.md`](docs/play-store-launch.md).
@@ -91,8 +114,9 @@ AutoIntel/
 │   ├── services/        # Firebase auth, LLM orchestration, AI limits, Pro plans,
 │   │                    #   push notifications, maintenance reminder scheduler
 │   ├── ai/              # LLM provider client (OpenAI / Gemini), retries and circuit breaker
-│   ├── rag/             # fault-code knowledge base: build, embed, retrieve
-│   ├── eval/            # diagnosis quality checks
+│   ├── rag/             # fault-code knowledge base: build, embed, retrieve; safety.py
+│   │                    #   sets minimum severities for airbag, brake and steering faults
+│   ├── eval/            # diagnosis quality checks (30 questions) and saved results
 │   ├── finetune/        # fine-tuning data preparation
 │   ├── obd/             # python-obd wrapper — LOCAL DEV/TEST UTILITY ONLY
 │   ├── scripts/         # send_reminders (for an external scheduler)
@@ -108,11 +132,15 @@ AutoIntel/
 ├── mobile/
 │   ├── lib/
 │   │   ├── screens/     # UI screens
-│   │   ├── widgets/     # shared UI pieces (loading, error and saving states)
+│   │   ├── widgets/     # shared UI pieces: photo headers, panels, gauges, car switcher,
+│   │   │                #   loading and error states
+│   │   ├── theme/       # colours, fonts and shapes
+│   │   ├── utils/       # formatting, currency, severity colours
 │   │   ├── services/    # auth, API client, billing, push, OBD (services/obd/: ELM327
 │   │   │                #   client, Bluetooth Classic transport, DTC/PID parsers)
 │   │   ├── models/      # Dart data models
 │   │   └── providers/   # state management (Provider)
+│   ├── assets/          # photos (CC0, see assets/images/CREDITS.md) and Barlow fonts (OFL)
 │   └── test/            # flutter tests
 │
 ├── docs/
@@ -169,7 +197,14 @@ AutoIntel/
 - [x] AI cost controls per user: 50 chat messages and 100 AI diagnoses a day, 6 chat messages a minute
       (`AI_CHAT_DAILY_LIMIT`, `AI_DIAGNOSIS_DAILY_LIMIT`, `AI_CHAT_PER_MINUTE`); cached answers are free;
       over the limit, chat answers 429 and diagnoses fall back to the verified KB answer
-- [x] Chat requests capped (4,000 characters a message, 100 messages); only the last 12 messages go to the model
+- [x] Chat requests capped (4,000 characters a message, 100 messages); the app sends the newest 40, and only the last 12 go to the model
+- [x] Short, direct answers (prompt `2026.12.25-1`): diagnoses in 2-3 sentences starting with the fault's official name; chat answers first and stays brief, and trailing filler is trimmed
+- [x] Chat helps with repair quotes, used-car checks (readiness monitors) and parts sellers, without guessing prices
+- [x] Safety floor (`rag/safety.py`): airbag, brake-fluid and ABS faults are at least "high"; steering, tyre pressure and brake lamps at least "medium". The OBDex import rates all body codes "low"
+- [x] Codes typed in a chat message (up to 3) are looked up in the verified knowledge base
+- [x] Models that reject `reasoning_effort` (e.g. gpt-4o-mini) are retried without it
+- [x] Eval on 30 questions (gpt-4o-mini, retrieval on): fact coverage 0.92, citation precision 1.00, median 5.3 s
+- [x] The server stops retrying the AI after 60 s; the app waits up to 120 s
 - [x] End-to-end against the live API: a P0171 diagnosis returns a severity and an explanation
 - [ ] Full loop from a real car: code read → explanation shown in `diagnostics_screen.dart`
 
@@ -180,7 +215,9 @@ AutoIntel/
 - [x] Fuel summary: total litres, total cost and average economy (fill-ups without an odometer reading are skipped)
 - [x] A save is only shown once the server has stored it. If it fails, the dialog stays open with the reason
       and what was typed. A failed load offers Retry
-- [ ] Use the selected car on the Maintenance and Fuel screens (they use the first car today)
+- [x] Home, Maintenance and Fuel follow the selected car, with chips to switch cars
+- [x] Prices in the currency chosen in Profile (guessed from the phone's region)
+- [x] The API limits text lengths and rejects negative costs, litres and odometer readings
 
 ### Phase 6 — Notifications ✅ Done in code — needs Firebase Cloud Messaging on your project
 - [x] FCM push via `services/notification_service.py` (`firebase-admin` multicast; dead tokens are removed)
@@ -203,7 +240,8 @@ AutoIntel/
 - [x] Deployed to Render with Neon Postgres; `sh start.sh` runs migrations on every deploy
 - [x] Offline tests for config security, diagnosis cache, grounding guards, parsing (`pytest tests`)
 - [x] Route-level tests (auth, API flow, billing, notifications)
-- [ ] Make `ENVIRONMENT` default to production rather than development
+- [x] `ENVIRONMENT` defaults to production on Render (`RENDER` is set there)
+- [x] New design: photo headers, Barlow type, live gauges, and motion that respects reduced-motion settings
 - [ ] App icons, splash branding, store listing assets
 - [ ] Release on Google Play ([`docs/play-store-launch.md`](docs/play-store-launch.md))
 
@@ -215,6 +253,13 @@ AutoIntel/
 - [x] Paywall screen with Restore purchase; AI chat answers 402 on the free plan so the app can show it
 - [x] Manual grants (`source = 'manual'`) for testers, never sent to Google; `BETA_ALL_PRO` gives everyone Pro
 - [ ] Create the subscription in Play Console (`PLAY_PRODUCT_IDS`, default `autointel_pro_monthly`)
+
+### Phase 9 — AI chat history ✅ Done, live
+- [x] Conversations saved on the server (`chat_conversations`, `chat_messages`; migration `0005`)
+- [x] `GET /chat/conversations`, `GET /chat/conversations/{id}`, `DELETE /chat/conversations/{id}`;
+      other people's chats return 404, and history stays readable after Pro ends
+- [x] App: Chat history screen (dates, message counts, delete with confirmation); reopen and continue a chat; New chat
+- [x] Deleting the account deletes its chats, and the privacy policy says chats are stored
 
 ## Legal & Compliance
 
@@ -234,11 +279,11 @@ for your jurisdiction before publishing.
   note meanwhile. Maintenance reminders are only checked while the API is awake;
   for regular reminders, run `python -m scripts.send_reminders` daily from an
   external scheduler (see `docs/deploy-render-neon.md`).
-- Chat stops working after 100 messages in one conversation (the server's cap).
-- A slow LLM answer can take longer than the app's 75 s timeout.
-- Prices show a hardcoded "$".
-- The API has no length limits on most text fields.
-- A Pro badge can stay after switching accounts on one phone.
+- **`gpt-4o-mini` retires on 2027-01-14.** If Render sets `OPENAI_MODEL=gpt-4o-mini`,
+  change it to `gpt-6-luna` (the default) before then.
+- Vector search only helps once the knowledge base is ingested into Neon
+  (`python -m rag.ingest`). Until then, retrieval uses the exact code lookup.
+- A saved conversation has no size limit yet; the history list shows the newest 100.
 - In development only, `main.py` calls `Base.metadata.create_all()` on startup.
   Deployments use the Alembic migrations (`start.sh` runs `alembic upgrade head`).
 - `create_all()` does not create the pgvector HNSW index or the full-text GIN
