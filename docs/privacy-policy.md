@@ -1,6 +1,6 @@
 # AutoIntel — Privacy Policy
 
-**Last updated:** 9 December 2026
+**Last updated:** 25 December 2026
 
 This policy explains what information the AutoIntel app ("AutoIntel", "we")
 collects, how it is used, and the choices you have.
@@ -15,6 +15,8 @@ collects, how it is used, and the choices you have.
   speed, coolant temperature, engine load, fuel level) read from your vehicle
   through your OBD-II adapter, and the diagnostic sessions they belong to.
 - **Maintenance and fuel logs:** service events and fuel fill-ups you record.
+- **AI chat history (Pro):** the questions you ask the AI mechanic and its
+  answers, saved so you can reopen past conversations.
 - **Subscription data:** if you subscribe to AutoIntel Pro, Google Play sends
   us a purchase token and the subscription's status and expiry date. **We never
   receive your card or payment details**; Google Play handles payment.
@@ -63,7 +65,9 @@ Data travels between the app and our servers over encrypted connections (HTTPS).
 
 We keep your data while your account exists. You can delete your account at any
 time in the app: **Profile → Delete account**. This immediately and permanently
-deletes your account, vehicles, scan history, sensor readings and logs.
+deletes your account, vehicles, scan history, sensor readings, logs and chat
+history. You can also delete a single conversation at any time in the app:
+**Ask → Chat history → Delete**.
 Copies may remain in our providers' encrypted backups for a limited period
 before they are overwritten.
 

@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/load_state.dart';
 import '../widgets/visuals.dart';
+import 'chat_history_screen.dart';
 import 'paywall_screen.dart';
 
 /// Full-screen AI chat assistant. Users can ask the AutoIntel assistant about
@@ -12,7 +14,18 @@ class ChatScreen extends StatefulWidget {
   /// Optional message to send immediately (e.g. context about a fault code).
   final String? initialPrompt;
 
-  const ChatScreen({super.key, this.initialPrompt});
+  /// A saved conversation to open and continue.
+  final String? conversationId;
+
+  /// Injectable for tests. Defaults to a real [ApiService].
+  final ApiService? api;
+
+  const ChatScreen({
+    super.key,
+    this.initialPrompt,
+    this.conversationId,
+    this.api,
+  });
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -29,17 +42,28 @@ class _ChatMsg {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
-  final ApiService _api = ApiService();
+  late final ApiService _api = widget.api ?? ApiService();
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scroll = ScrollController();
   final List<_ChatMsg> _messages = [];
 
   bool _busy = false;
 
+  /// Where the server saves this chat; null until the first answer.
+  String? _conversationId;
+
+  /// Opening a saved conversation: in progress, or why it failed.
+  bool _opening = false;
+  String? _openError;
+  String? _openingId;
+
   @override
   void initState() {
     super.initState();
-    if (widget.initialPrompt != null && widget.initialPrompt!.isNotEmpty) {
+    if (widget.conversationId != null) {
+      _open(widget.conversationId!);
+    } else if (widget.initialPrompt != null &&
+        widget.initialPrompt!.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _send(widget.initialPrompt!);
       });
@@ -53,9 +77,65 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
+  /// Loads a saved conversation into the screen, to read or continue.
+  Future<void> _open(String id) async {
+    setState(() {
+      _opening = true;
+      _openError = null;
+      _openingId = id;
+      _messages.clear();
+      _conversationId = null;
+    });
+    try {
+      final saved = await _api.getConversation(id);
+      if (!mounted || _openingId != id) return;
+      setState(() {
+        _conversationId = saved.id;
+        _messages.addAll([
+          for (final m in saved.messages) _ChatMsg(m.isUser, m.text),
+        ]);
+      });
+      _scrollToBottom(animate: false);
+    } catch (_) {
+      if (mounted && _openingId == id) {
+        setState(
+          () => _openError =
+              "Couldn't open this conversation. Check your connection and try again.",
+        );
+      }
+    } finally {
+      if (mounted && _openingId == id) setState(() => _opening = false);
+    }
+  }
+
+  void _newChat() {
+    setState(() {
+      _messages.clear();
+      _conversationId = null;
+      _openError = null;
+      _openingId = null;
+      _opening = false;
+    });
+    _controller.clear();
+  }
+
+  Future<void> _showHistory() async {
+    final picked = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => ChatHistoryScreen(
+          api: widget.api,
+          onDeleted: (id) {
+            if (id == _conversationId || id == _openingId) _newChat();
+          },
+        ),
+      ),
+    );
+    if (picked != null && mounted && picked != _conversationId) _open(picked);
+  }
+
   Future<void> _send(String text) async {
     final trimmed = text.trim();
-    if (trimmed.isEmpty || _busy) return;
+    if (trimmed.isEmpty || _busy || _opening) return;
 
     setState(() {
       _messages.add(_ChatMsg(true, trimmed));
@@ -69,9 +149,12 @@ class _ChatScreenState extends State<ChatScreen> {
         for (final m in _messages)
           if (!m.isNotice)
             {'role': m.isUser ? 'user' : 'assistant', 'content': m.text},
-      ]);
+      ], conversationId: _conversationId);
       if (mounted) {
-        setState(() => _messages.add(_ChatMsg(false, reply)));
+        setState(() {
+          _conversationId = reply.conversationId;
+          _messages.add(_ChatMsg(false, reply.text));
+        });
       }
     } on ProRequiredException {
       if (mounted) {
@@ -118,25 +201,45 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  void _scrollToBottom() {
+  void _scrollToBottom({bool animate = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.animateTo(
-          _scroll.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-        );
+      if (!_scroll.hasClients) return;
+      if (!animate) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        return;
       }
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      );
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final showWelcome = _messages.isEmpty && !_opening && _openError == null;
+    // Switching chats mid-answer would put the answer in the wrong one.
+    final canSwitch = !_busy;
     return Scaffold(
-      extendBodyBehindAppBar: _messages.isEmpty,
+      extendBodyBehindAppBar: showWelcome,
       appBar: AppBar(
-        backgroundColor: _messages.isEmpty ? Colors.transparent : AppColors.ink,
+        backgroundColor: showWelcome ? Colors.transparent : AppColors.ink,
+        actions: [
+          if (_messages.isNotEmpty || _openError != null)
+            IconButton(
+              tooltip: 'New chat',
+              icon: const Icon(Icons.add_comment_outlined),
+              onPressed: canSwitch ? _newChat : null,
+            ),
+          IconButton(
+            tooltip: 'Chat history',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: canSwitch ? _showHistory : null,
+          ),
+          const SizedBox(width: 4),
+        ],
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -159,7 +262,14 @@ class _ChatScreenState extends State<ChatScreen> {
       body: Column(
         children: [
           Expanded(
-            child: _messages.isEmpty
+            child: _opening
+                ? const LoadingView()
+                : _openError != null
+                ? LoadErrorView(
+                    message: _openError!,
+                    onRetry: () => _open(_openingId!),
+                  )
+                : _messages.isEmpty
                 ? _EmptyChat(onPick: _send)
                 : ListView.builder(
                     controller: _scroll,

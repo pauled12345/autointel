@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/app_alert.dart';
+import '../models/chat_conversation.dart';
 import '../models/fault_code.dart';
 import '../models/fuel_log.dart';
 import '../models/maintenance_log.dart';
@@ -223,13 +224,26 @@ class ApiService {
     ];
   }
 
-  Future<String> chat(List<Map<String, String>> messages) async {
+  /// Sends the conversation and returns the answer. The server saves the
+  /// exchange in [conversationId], or in a new conversation when it's null.
+  Future<ChatReply> chat(
+    List<Map<String, String>> messages, {
+    String? conversationId,
+  }) async {
     try {
       final response = await _dio.post(
         '/chat/',
-        data: {'messages': chatWindow(messages)},
+        data: {
+          'messages': chatWindow(messages),
+          'save': true,
+          'conversation_id': ?conversationId,
+        },
       );
-      return (response.data as Map<String, dynamic>)['reply'] as String;
+      final data = response.data as Map<String, dynamic>;
+      return ChatReply(
+        data['reply'] as String,
+        conversationId: data['conversation_id'] as String? ?? conversationId,
+      );
     } on DioException catch (e) {
       if (e.response?.statusCode == 402) throw const ProRequiredException();
       if (e.response?.statusCode == 429) {
@@ -243,6 +257,26 @@ class ApiService {
       }
       rethrow;
     }
+  }
+
+  // ------------------------------------------------------------- chat history
+
+  /// Saved conversations, most recent first.
+  Future<List<ChatConversationSummary>> listConversations() async {
+    final response = await _dio.get('/chat/conversations');
+    return [
+      for (final c in response.data as List)
+        ChatConversationSummary.fromJson(c as Map<String, dynamic>),
+    ];
+  }
+
+  Future<SavedConversation> getConversation(String id) async {
+    final response = await _dio.get('/chat/conversations/$id');
+    return SavedConversation.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<void> deleteConversation(String id) async {
+    await _dio.delete('/chat/conversations/$id');
   }
 
   // ------------------------------------------------------------ notifications

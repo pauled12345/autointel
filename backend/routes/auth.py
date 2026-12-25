@@ -10,8 +10,10 @@ from sqlalchemy.orm import Session
 from database.database import get_db
 from models.ai_usage import AiUsage
 from models.entitlement import Entitlement
+from models.chat import ChatConversation
 from models.notification import DeviceToken, Notification, NotificationSettings
 from models.user import User
+from routes.chat import delete_conversations
 from schemas.auth import ProfileUpdate
 from schemas.user import UserOut
 from services import firebase_service
@@ -65,6 +67,10 @@ def delete_account(db: Session = Depends(get_db), context: AuthContext = Depends
     # works even where the database doesn't enforce ON DELETE CASCADE.
     for model in (AiUsage, DeviceToken, Notification, NotificationSettings):
         db.query(model).filter(model.user_id == user.id).delete(synchronize_session=False)
+    conversation_ids = [
+        row.id for row in db.query(ChatConversation.id).filter(ChatConversation.user_id == user.id)
+    ]
+    delete_conversations(db, conversation_ids)
     db.delete(user)  # ORM cascades: identities, vehicles -> sessions -> codes/readings, logs
     db.commit()
     try:

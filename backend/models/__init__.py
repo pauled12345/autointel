@@ -8,6 +8,7 @@ from models.entitlement import Entitlement
 from models.auth_identity import AuthIdentity
 from models.ai_usage import AiUsage
 from models.notification import DeviceToken, Notification, NotificationSettings
+from models.chat import ChatConversation, ChatMessageRow
 
 __all__ = [
     "User",
@@ -26,4 +27,6 @@ __all__ = [
     "DeviceToken",
     "Notification",
     "NotificationSettings",
+    "ChatConversation",
+    "ChatMessageRow",
 ]
