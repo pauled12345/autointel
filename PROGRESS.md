@@ -34,7 +34,7 @@ Google sign-in on a device fails until these are added.
 
 ## Next
 
-1. **Verify the test account:** click the link sent to `pauledke2023@gmail.com`, then tap "I've verified" in the app.
+1. **Verify the test account:** click the link sent to the test account's inbox, then tap "I've verified" in the app.
 2. **Car test:** drive with the OBD adapter, using the debug APK from `ui/modern-redesign` (installed 2026-12-23, talks to Render).
    Check: pairing, Run Full Diagnostic, live gauges, the AI explanation, Service and Fuel logging, and switching cars.
 3. **After the car test:** build a new release APK from `main` for the Play closed test.
@@ -109,8 +109,8 @@ Google sign-in on a device fails until these are added.
   Confirm in Render > autointel-api > Logs.
 - **Phone test, 2026-12-16 (Samsung SM-S928B over wireless adb):**
   - Release APK built with `API_BASE_URL=https://autointel-api-nh0a.onrender.com` installed over the old app; local data kept.
-  - Email sign-up works. The test account `pauledke2023@gmail.com` was created and Firebase sent the verification link.
-- **Live API end-to-end test, 2026-12-16** (test account `pauledke2023@gmail.com`, Firebase email sign-in): 20/20 pass.
+  - Email sign-up works. The test account was created and Firebase sent the verification link.
+- **Live API end-to-end test, 2026-12-16** (test account, Firebase email sign-in): 20/20 pass.
   - Auth: requests without a token get 401.
   - Profile, plan and usage all return 200.
   - Vehicles: add, list and get work.
