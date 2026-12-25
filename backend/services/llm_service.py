@@ -92,7 +92,7 @@ def explain_fault_code_free(code: str) -> dict:
         facts = record.get("facts") or {}
         diagnosis = Diagnosis(
             plain_explanation=facts.get("description") or record.get("title") or "",
-            severity=facts.get("severity") if facts.get("severity") in _SEVERITY_RANK else "medium",
+            severity=_record_severity(record),
             recommended_action=facts.get("recommended_action")
             or "Have the vehicle inspected by a qualified technician.",
             sources=[DiagnosisSource(id="S1", citation=record.get("citation") or "")],
@@ -233,7 +233,7 @@ def chat_with_sources(messages: list[dict], *, on_llm_call: Callable[[], None] |
         logger.exception("Unexpected LLM failure in chat")
         return _chat_result(_CHAT_UNAVAILABLE, [])
 
-    return _chat_result(reply, chunks)
+    return _chat_result(trim_chat_noise(reply), chunks)
 
 
 def is_llm_configured() -> bool:
@@ -271,16 +271,67 @@ def _retrieve_chunks(
         return []
 
 
+# SAE J2012 shape: P0171, c0035, U0100 ... typed anywhere in a message.
+_CODE_IN_TEXT = re.compile(r"\b([PCBU][0-3][0-9A-F]{3})\b", re.IGNORECASE)
+_MAX_CHAT_CODES = 3
+
+
+def codes_in_text(text: str) -> list[str]:
+    """Fault codes mentioned in a message, upper-cased, first mention first."""
+    seen: list[str] = []
+    for match in _CODE_IN_TEXT.findall(text or ""):
+        code = match.upper()
+        if code not in seen:
+            seen.append(code)
+    return seen[:_MAX_CHAT_CODES]
+
+
 def _retrieve_chat(text: str) -> list[dict]:
+    """Evidence for a chat message. Codes typed in the message go through the
+    exact arm, so "my car shows p0420" is grounded in the verified record even
+    where the vector index hasn't been ingested."""
     if not settings.rag_enabled or not text.strip():
         return []
     try:
+        from rag import dtc_store
         from rag.retrieve import retrieve
 
-        return retrieve(text)
+        codes = codes_in_text(text)
+        retrieved = retrieve(text, code=codes[0] if codes else None)
+        # Every code the driver named comes first, then the other matches.
+        exact = []
+        for code in codes:
+            record = dtc_store.lookup(code)
+            if record:
+                exact.append(dtc_store.as_chunk(record))
+        seen = {chunk.get("id") for chunk in exact}
+        rest = [chunk for chunk in retrieved if chunk.get("id") not in seen]
+        return [*exact, *rest][: max(settings.rag_top_k, len(exact))]
     except Exception:
         logger.exception("Chat retrieval failed; continuing without evidence")
         return []
+
+
+# Sign-off sentences that add nothing: "Let me know if you have any other
+# questions!", "I hope this helps." Only trailing ones are removed.
+_NOISE = re.compile(
+    r"^(?:i hope (?:this|that) helps|hope (?:this|that) helps|let me know if|feel free to|"
+    r"if you have any (?:other|more|further) questions|happy to help|i'm here to help|"
+    r"don't hesitate to|good luck|stay safe)",
+    re.IGNORECASE,
+)
+
+
+def trim_chat_noise(reply: str) -> str:
+    """Drops trailing filler sentences from a chat reply."""
+    text = (reply or "").rstrip()
+    while True:
+        # The last sentence, possibly on its own line.
+        cut = max(text.rfind(". "), text.rfind("! "), text.rfind("? "), text.rfind("\n"))
+        last = text[cut + 1 :].strip() if cut >= 0 else text.strip()
+        if not last or not _NOISE.match(last) or cut < 0:
+            return text
+        text = text[: cut + 1].rstrip()
 
 
 def _format_context(chunks: list[dict]) -> str:
@@ -356,6 +407,16 @@ def _record_chunk(record: dict) -> dict:
     return dtc_store.as_chunk(record)
 
 
+def _record_severity(record: dict) -> str:
+    """The record's severity, raised to the safety floor for airbag, brake
+    and steering faults (rag/safety.py). Never lower than the record says."""
+    from rag.safety import apply_floor
+
+    facts = record.get("facts") or {}
+    severity = facts.get("severity") if facts.get("severity") in _SEVERITY_RANK else "medium"
+    return apply_floor(severity, record.get("code") or "", facts.get("title") or record.get("title") or "")
+
+
 def _source_id_for(record: dict, chunks: list[dict]) -> str | None:
     for index, chunk in enumerate(chunks, start=1):
         if chunk.get("id") == record.get("id"):
@@ -387,8 +448,8 @@ def _lock_to_evidence(diagnosis: Diagnosis, record: dict, chunks: list[dict]) ->
     facts = record.get("facts") or {}
     _apply_record_facts(diagnosis, record)
 
-    kb_severity = facts.get("severity")
-    if kb_severity in _SEVERITY_RANK and _SEVERITY_RANK[kb_severity] > _SEVERITY_RANK.get(diagnosis.severity, 0):
+    kb_severity = _record_severity(record)
+    if _SEVERITY_RANK[kb_severity] > _SEVERITY_RANK.get(diagnosis.severity, 0):
         diagnosis.severity = kb_severity
 
     source_id = _source_id_for(record, chunks)
@@ -438,7 +499,7 @@ def _kb_only(record: dict, code: str, chunks: list[dict] | None = None) -> dict:
     chunks = chunks if chunks and _source_id_for(record, chunks) else [_record_chunk(record), *(chunks or [])]
     diagnosis = Diagnosis(
         plain_explanation=facts.get("description") or record.get("title") or "",
-        severity=facts.get("severity") if facts.get("severity") in _SEVERITY_RANK else "medium",
+        severity=_record_severity(record),
         recommended_action=facts.get("recommended_action")
         or "Have the vehicle inspected by a qualified technician.",
         sources=[DiagnosisSource(id=_source_id_for(record, chunks), citation="")],

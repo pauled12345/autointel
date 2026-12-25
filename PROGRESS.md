@@ -35,12 +35,23 @@ Google sign-in on a device fails until these are added.
 ## Next
 
 1. **Verify the test account:** click the link sent to the test account's inbox, then tap "I've verified" in the app.
-2. **Car test:** drive with the OBD adapter, using the debug APK from `ui/modern-redesign` (installed 2026-12-23, talks to Render).
-   Check: pairing, Run Full Diagnostic, live gauges, the AI explanation, Service and Fuel logging, and switching cars.
-3. **After the car test:** build a new release APK from `main` for the Play closed test.
-4. **Clean up later:** the analyzer infos and the built-in Kotlin migration listed below.
+2. **Render model setting (before 2027-01-14):** in Render > Environment, set `OPENAI_MODEL=gpt-6-luna` or remove it.
+   `gpt-4o-mini` stops working on 2027-01-14. Since 2026-12-25 the app no longer fails with it, but it still retires.
+3. **Car test:** drive with the OBD adapter, using the debug APK built 2026-12-25 (chat history included; install it when the phone is connected).
+   Check: pairing, Run Full Diagnostic, live gauges, the AI explanation, chat history, Service and Fuel logging, and switching cars.
+4. **After the car test:** build a new release APK from `main` for the Play closed test.
+5. **Clean up later:** the analyzer infos and the built-in Kotlin migration listed below.
 
 ## Errors and notes
+
+- **AI accuracy work, 2026-12-25:**
+  - **Bug fixed:** every OpenAI call failed with `gpt-4o-mini` ("Unrecognized request argument: reasoning_effort"), so Pro answers fell back to the plain KB text. The client now retries without it and remembers the model.
+  - **Safety floor** (`backend/rag/safety.py`): the OBDex import rated all 313 B codes "low", including every airbag fault, plus 40 brake/ABS and 60 lost-communication codes. Airbag, brake-fluid, brake-temperature and ABS faults are now at least "high"; steering, tyre pressure and brake lamps at least "medium". It never lowers a rating.
+  - **Chat grounding:** codes typed in a chat message (up to 3) are looked up in the KB, so chat answers about codes are grounded even without the vector index.
+  - **Shorter answers:** prompt `2026.12.25-1`. Diagnoses are 2-3 sentences and start with the fault's official name; chat answers lead with the answer, stay under about 120 words, and drop sign-off filler. Chat also covers repair quotes, used-car checks (readiness monitors) and parts sellers.
+  - **Eval** (30 questions, gpt-4o-mini, retrieval on): fact coverage 0.821 -> 0.917, citation precision 1.000 both, median latency 6.7 s -> 5.3 s. Chat (10 questions): 133 -> 68 words on average, grounded 0/10 -> 3/10. Results are in `backend/eval/results/`.
+  - Tests: `test_rag_accuracy.py` has 124 cases; it fails without the safety floor (14) or the chat grounding (3). Backend 287/287.
+- **Chat history, 2026-12-25:** PR #9, live on Render (migration 0005). Backend 162/162, app 112/112.
 
 - **Review fixes and new UI, 2026-12-23:** `ui/modern-redesign` holds `fix/launch-blockers`, `main` (PR #7) and the new UI.
   - `de02e37` fixes all seven smaller items from the review:

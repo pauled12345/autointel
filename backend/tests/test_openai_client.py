@@ -88,3 +88,37 @@ def test_openai_sdk_accepts_extra_body():
     import inspect
 
     assert "extra_body" in inspect.signature(Completions.create).parameters
+
+
+class RejectsReasoning(FakeCompletions):
+    """Like gpt-4o-mini: 400 on reasoning_effort."""
+
+    def create(self, **kwargs):
+        if "reasoning_effort" in (kwargs.get("extra_body") or {}):
+            import httpx
+            from openai import BadRequestError
+
+            request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+            raise BadRequestError(
+                "Error code: 400 - Unrecognized request argument supplied: reasoning_effort",
+                response=httpx.Response(400, request=request),
+                body=None,
+            )
+        return super().create(**kwargs)
+
+
+def test_a_model_that_rejects_reasoning_effort_still_answers(monkeypatch):
+    monkeypatch.setattr(settings, "openai_model", "gpt-4o-mini")
+    monkeypatch.setattr(settings, "openai_reasoning_effort", "none")
+    monkeypatch.setattr(llm_client, "_models_without_reasoning", set())
+    completions = RejectsReasoning()
+    client = llm_client._OpenAIClient.__new__(llm_client._OpenAIClient)
+    client.client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+
+    assert client.chat([{"role": "user", "content": "hi"}], "be brief") == json.dumps({"ok": True})
+    assert "extra_body" not in completions.requests[-1]
+    assert completions.requests[-1]["temperature"] == 0.7
+
+    # Remembered: the next request goes out without it the first time.
+    client.explain("P0171", "system")
+    assert all("extra_body" not in r for r in completions.requests)

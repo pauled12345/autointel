@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     # --- LLM request behaviour -------------------------------------------
     # Bump this whenever the prompt or the diagnosis contract changes: it is
     # stamped on every answer and will key the diagnosis cache.
-    prompt_version: str = "2026.12.09-1"
+    prompt_version: str = "2026.12.25-1"
     llm_timeout_s: float = 30.0
     llm_max_retries: int = 2
     llm_retry_base_delay_s: float = 0.5

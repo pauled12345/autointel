@@ -25,6 +25,11 @@ _DIAGNOSIS_RESPONSE_FORMAT = {
 }
 
 
+# Models that answered "Unrecognized request argument: reasoning_effort" (e.g.
+# gpt-4o-mini, older fine-tunes). Requests to them leave it out from then on.
+_models_without_reasoning: set[str] = set()
+
+
 def get_llm_client():
     """Returns a thin wrapper exposing .explain() / .chat() regardless of which
     provider (OpenAI or Gemini) is configured."""
@@ -43,7 +48,7 @@ def _openai_sampling(temperature: float) -> dict:
     need an upgrade to send it.
     """
     effort = (settings.openai_reasoning_effort or "").strip().lower()
-    if not effort:
+    if not effort or settings.openai_model in _models_without_reasoning:
         return {"temperature": temperature}
     kwargs: dict = {"extra_body": {"reasoning_effort": effort}}
     if effort == "none":
@@ -112,8 +117,31 @@ class _OpenAIClient:
         kwargs = dict(request)
         if structured:
             kwargs["response_format"] = _DIAGNOSIS_RESPONSE_FORMAT
-        response = self.client.chat.completions.create(**kwargs)
+        response = self._create(**kwargs)
         return response.choices[0].message.content
+
+    def _create(self, **kwargs):
+        """One completion request. A model that rejects ``reasoning_effort``
+        is retried once without it and remembered, so a configured model like
+        gpt-4o-mini still answers instead of failing every request."""
+        from openai import BadRequestError
+
+        try:
+            return self.client.chat.completions.create(**kwargs)
+        except BadRequestError as exc:
+            extra = dict(kwargs.get("extra_body") or {})
+            if "reasoning_effort" not in str(exc) or "reasoning_effort" not in extra:
+                raise
+            logger.warning(
+                "Model %s rejects reasoning_effort; sending requests without it.", kwargs.get("model")
+            )
+            _models_without_reasoning.add(kwargs.get("model"))
+            extra.pop("reasoning_effort")
+            retry = {key: value for key, value in kwargs.items() if key != "extra_body"}
+            if extra:
+                retry["extra_body"] = extra
+            retry.setdefault("temperature", 0.3)
+            return self.client.chat.completions.create(**retry)
 
     def chat(self, messages: list[dict], system_prompt: str) -> str:
         return call_with_retry(
@@ -131,7 +159,7 @@ class _OpenAIClient:
         )
 
         try:
-            response = self.client.chat.completions.create(
+            response = self._create(
                 model=settings.openai_model,
                 messages=[{"role": "system", "content": system_prompt}, *messages],
                 **_openai_sampling(0.7),
