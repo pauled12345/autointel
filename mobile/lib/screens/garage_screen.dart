@@ -104,13 +104,40 @@ class _AddVehicleDialogState extends State<AddVehicleDialog> {
     super.dispose();
   }
 
+  /// Set after a save attempt, so empty fields aren't flagged before then.
+  bool _checked = false;
+
+  String? get _makeError =>
+      _make.text.trim().isEmpty ? 'Enter the make, e.g. Toyota' : null;
+
+  String? get _modelError =>
+      _model.text.trim().isEmpty ? 'Enter the model, e.g. Fielder' : null;
+
+  String? get _yearError {
+    final year = int.tryParse(_year.text.trim());
+    final latest = DateTime.now().year + 1;
+    if (year == null || year < 1900 || year > latest) {
+      return 'Enter a year from 1900 to $latest';
+    }
+    return null;
+  }
+
+  /// Clears a field's error as soon as the driver fixes it.
+  void _recheck(String _) {
+    if (_checked) setState(() {});
+  }
+
   Future<void> _save() async {
+    if (_makeError != null || _modelError != null || _yearError != null) {
+      setState(() => _checked = true);
+      return;
+    }
     final nickname = _nickname.text.trim();
     final draft = Vehicle(
       id: '', // the server assigns it
-      make: _make.text.trim().isEmpty ? 'Unknown' : _make.text.trim(),
-      model: _model.text.trim().isEmpty ? 'Vehicle' : _model.text.trim(),
-      year: int.tryParse(_year.text.trim()) ?? DateTime.now().year,
+      make: _make.text.trim(),
+      model: _model.text.trim(),
+      year: int.parse(_year.text.trim()),
       nickname: nickname.isEmpty ? null : nickname,
     );
     setState(() {
@@ -141,20 +168,32 @@ class _AddVehicleDialogState extends State<AddVehicleDialog> {
             TextField(
               controller: _make,
               enabled: !_saving,
-              decoration: const InputDecoration(labelText: 'Make'),
+              decoration: InputDecoration(
+                labelText: 'Make',
+                errorText: _checked ? _makeError : null,
+              ),
               textCapitalization: TextCapitalization.words,
+              onChanged: _recheck,
             ),
             TextField(
               controller: _model,
               enabled: !_saving,
-              decoration: const InputDecoration(labelText: 'Model'),
+              decoration: InputDecoration(
+                labelText: 'Model',
+                errorText: _checked ? _modelError : null,
+              ),
               textCapitalization: TextCapitalization.words,
+              onChanged: _recheck,
             ),
             TextField(
               controller: _year,
               enabled: !_saving,
-              decoration: const InputDecoration(labelText: 'Year'),
+              decoration: InputDecoration(
+                labelText: 'Year',
+                errorText: _checked ? _yearError : null,
+              ),
               keyboardType: TextInputType.number,
+              onChanged: _recheck,
             ),
             TextField(
               controller: _nickname,
@@ -189,6 +228,73 @@ class _VehicleCard extends StatelessWidget {
     final detail = vehicle.nickname == null
         ? '${vehicle.year}'
         : '${vehicle.year} ${vehicle.make} ${vehicle.model}';
+    // The menu sits beside the card's tap area, not under it, so tapping it
+    // doesn't also start a scan.
+    return Stack(
+      children: [
+        _card(context, theme, name, detail),
+        Positioned(
+          top: 0,
+          bottom: 0,
+          right: 4,
+          child: Center(
+            child: PopupMenuButton<String>(
+              tooltip: 'Options for $name',
+              icon: const Icon(Icons.more_vert_rounded, color: AppColors.muted),
+              onSelected: (_) => _confirmDelete(context, name),
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Row(
+                    spacing: 12,
+                    children: [
+                      Icon(Icons.delete_outline_rounded),
+                      Text('Delete car'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, String name) async {
+    final provider = context.read<VehicleProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete car?'),
+        content: Text(
+          '"$name" and its scans, fault codes, service history and fuel '
+          'log will be deleted. This can\'t be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final error = await provider.deleteVehicle(vehicle.id);
+    messenger.showSnackBar(SnackBar(content: Text(error ?? 'Car deleted')));
+  }
+
+  Widget _card(
+    BuildContext context,
+    ThemeData theme,
+    String name,
+    String detail,
+  ) {
     return PressScale(
       semanticLabel: '$name, $detail. Run a diagnostic',
       onTap: () {
@@ -226,7 +332,8 @@ class _VehicleCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+              // Room on the right for the options menu.
+              padding: const EdgeInsets.fromLTRB(20, 16, 60, 16),
               child: ExcludeSemantics(
                 child: Row(
                   children: [

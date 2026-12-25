@@ -127,6 +127,11 @@ class ApiService {
     return Vehicle.fromJson(response.data as Map<String, dynamic>);
   }
 
+  /// Deletes the car and everything logged for it.
+  Future<void> deleteVehicle(String id) async {
+    await _dio.delete('/vehicles/$id');
+  }
+
   Future<MaintenanceLog> createMaintenance(
     String vehicleId,
     MaintenanceLog log,

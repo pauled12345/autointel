@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from uuid import UUID
 
@@ -37,3 +37,14 @@ def get_vehicle(vehicle_id: UUID, db: Session = Depends(get_db),
     if not vehicle:
         raise HTTPException(status_code=404, detail="Vehicle not found")
     return vehicle
+
+
+@router.delete("/{vehicle_id}", status_code=204)
+def delete_vehicle(vehicle_id: UUID, db: Session = Depends(get_db),
+                   user: User = Depends(get_current_user)):
+    """Removes a car the driver added by mistake or no longer owns, with its
+    scans, fault codes, readings, service and fuel logs (ORM cascades)."""
+    vehicle = get_vehicle(vehicle_id, db, user)
+    db.delete(vehicle)
+    db.commit()
+    return Response(status_code=204)

@@ -33,6 +33,9 @@ class DataRepository {
   Future<Vehicle> createVehicle(Vehicle vehicle) =>
       _guard(() => _api.createVehicle(vehicle), "Couldn't save the car.");
 
+  Future<void> deleteVehicle(String id) =>
+      _guard(() => _api.deleteVehicle(id), "Couldn't delete the car.");
+
   Future<List<MaintenanceLog>> fetchMaintenance(String vehicleId) => _guard(
     () => _api.getMaintenance(vehicleId),
     "Couldn't load the service history.",

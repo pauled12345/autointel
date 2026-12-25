@@ -89,4 +89,20 @@ class VehicleProvider extends ChangeNotifier {
       return e.message;
     }
   }
+
+  /// Deletes the car with [id] on the server, then drops it from the list.
+  /// Returns null on success, else a message to show.
+  Future<String?> deleteVehicle(String id) async {
+    final generation = _generation;
+    try {
+      await _repo.deleteVehicle(id);
+      if (generation != _generation) return null;
+      _vehicles = _vehicles.where((v) => v.id != id).toList();
+      if (_selectedId == id) _selectedId = null;
+      notifyListeners();
+      return null;
+    } on DataException catch (e) {
+      return e.message;
+    }
+  }
 }
